@@ -1,0 +1,35 @@
+:root {
+  /* PRD 7.3 palette */
+  --cream: #fff4dc;
+  --cream-deep: #f6e6c2;
+  --paper: #fffaf0;
+  --ink: #1f2a44;
+  --ink-soft: #4a5571;
+  --coral: #c8431f;
+  --coral-deep: #a3361a;
+  --sun: #ffc83d;
+  --sun-soft: #ffe08a;
+  --green: #17794a;
+  --green-soft: #d8efe2;
+  --orange: #f28c28;
+  --bad: #b8401a; /* orange-red for incorrect, AA on white */
+  --bad-soft: #fde3d4;
+  --sky: #9fd3e8;
+  --white: #ffffff;
+  --skin: #d9a27a; /* replaced at runtime from the face photo */
+
+  --font-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, sans-serif;
+
+  --stroke: 3px;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --shadow-sticker: 0 4px 0 var(--ink);
+  --shadow-sticker-lg: 0 6px 0 var(--ink);
+
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --hud-h: 64px;
+  --panel-w: clamp(320px, 31vw, 440px);
+}
