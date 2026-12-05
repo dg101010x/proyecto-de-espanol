@@ -3,6 +3,7 @@ import { avatarSvg } from '../avatar/Avatar';
 
 export function mountConfirm(app: App): () => void {
   const hasPhoto = !!app.state.faceUrl;
+  const live = !!app.state.live;
   const el = h('section', { class: 'screen screen-confirm', 'aria-labelledby': 'confirm-title' });
   el.innerHTML = `
     <div class="confirm-stage">
@@ -24,14 +25,14 @@ export function mountConfirm(app: App): () => void {
   const go = h(
     'button',
     { type: 'button', class: 'btn btn-primary btn-xl', 'data-testid': 'confirm-go' },
-    `<span>¡Listo! Empezar mi día</span>${ICONS.arrow}`,
+    `<span>${live ? '¡Listo! Ir a la sala' : '¡Listo! Empezar mi día'}</span>${ICONS.arrow}`,
   );
   const retake = h(
     'button',
     { type: 'button', class: 'btn btn-secondary', 'data-testid': 'retake' },
     `${ICONS.retry}<span>${hasPhoto ? 'Repetir foto' : 'Tomar una foto'}</span>`,
   );
-  go.addEventListener('click', () => app.go('intro'));
+  go.addEventListener('click', () => app.go(live ? 'lobby' : 'intro'));
   retake.addEventListener('click', () => app.go('capture'));
   el.querySelector('.confirm-actions')!.append(go, retake);
   app.root.append(el);
