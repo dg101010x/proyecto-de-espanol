@@ -1,9 +1,23 @@
 import type { Content, Mood, Outfit, Stop } from './content/types';
+import type { PlayerSession } from './live/session';
 
-export type Screen = 'start' | 'permission' | 'capture' | 'confirm' | 'intro' | 'stop' | 'results';
+export type Screen =
+  | 'start'
+  | 'permission'
+  | 'capture'
+  | 'confirm'
+  | 'intro'
+  | 'stop'
+  | 'results'
+  // modo en vivo
+  | 'host'
+  | 'join'
+  | 'lobby'
+  | 'wait'
+  | 'podium';
 
 export interface Answer {
-  /** Index into stop.options (original order, not display order). */
+  /** Index into stop.options (original order, not display order); -1 = ran out of time. */
   optionIndex: number;
   healthy: boolean;
 }
@@ -20,6 +34,8 @@ export interface GameState {
   happiness: number;
   /** shuffledOrders[stop][displayPosition] = original option index */
   shuffledOrders: number[][];
+  /** Set while this device is a player in a live game; null in solo mode. */
+  live: PlayerSession | null;
 }
 
 export function shuffle<T>(items: readonly T[], rand: () => number = Math.random): T[] {
@@ -39,6 +55,7 @@ export function createState(content: Content): GameState {
     answers: content.stops.map(() => null),
     happiness: content.meta.startHappiness,
     shuffledOrders: content.stops.map((s) => shuffle(s.options.map((_, i) => i))),
+    live: null,
   };
 }
 
@@ -67,6 +84,16 @@ export function answerCurrent(state: GameState, content: Content, displayPos: nu
   const answer: Answer = { optionIndex, healthy: opt.healthy };
   state.answers[i] = answer;
   state.happiness = clamp(state.happiness + (opt.healthy ? content.meta.step : -content.meta.step));
+  return answer;
+}
+
+/** Live mode: the 20 s ran out. Counts as a not-healthy answer. */
+export function answerTimeout(state: GameState, content: Content): Answer | null {
+  const i = state.stopIndex;
+  if (state.answers[i]) return null;
+  const answer: Answer = { optionIndex: -1, healthy: false };
+  state.answers[i] = answer;
+  state.happiness = clamp(state.happiness - content.meta.step);
   return answer;
 }
 

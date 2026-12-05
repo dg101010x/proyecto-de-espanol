@@ -1,5 +1,6 @@
 import './styles/tokens.css';
 import './styles/base.css';
+import './styles/live.css';
 import rawContent from './content/stops.json';
 import type { App } from './app';
 import { esc } from './app';
@@ -12,6 +13,9 @@ import { mountConfirm } from './screens/confirm';
 import { mountIntro } from './screens/intro';
 import { mountStop } from './screens/stop';
 import { mountResults } from './screens/results';
+import { mountJoin } from './screens/join';
+import { mountHost } from './screens/host';
+import { mountLobby, mountPodium, mountWait } from './screens/live';
 
 const root = document.getElementById('app')!;
 const announcer = document.getElementById('announcer')!;
@@ -37,6 +41,11 @@ function boot() {
     intro: mountIntro,
     stop: mountStop,
     results: mountResults,
+    host: mountHost,
+    join: mountJoin,
+    lobby: mountLobby,
+    wait: mountWait,
+    podium: mountPodium,
   };
 
   let cleanup: () => void = () => {};
@@ -68,7 +77,8 @@ function boot() {
     if (app.state.faceUrl) URL.revokeObjectURL(app.state.faceUrl);
   });
 
-  app.go('start');
+  // A link like /?codigo=123456 (shown on the teacher's screen) goes straight to joining.
+  app.go(new URLSearchParams(location.search).has('codigo') ? 'join' : 'start');
 }
 
 boot();

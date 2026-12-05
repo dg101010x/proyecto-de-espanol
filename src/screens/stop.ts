@@ -2,7 +2,11 @@ import { esc, h, reducedMotion, unitLabel, wait, type App } from '../app';
 import { avatarSvg } from '../avatar/Avatar';
 import type { Mood, Outfit } from '../content/types';
 import { SCENES } from '../scenes';
-import { answerCurrent, moodFor, outfitFor } from '../state';
+import { answerCurrent, answerTimeout, moodFor, outfitFor, type Answer } from '../state';
+import { errorCode, errorText, type Effects } from '../live/backend';
+import { openChestDialog } from '../ui/chest';
+import { createTimer } from '../ui/timer';
+import { pts } from './live';
 import { createChoices, type Choices } from '../ui/choices';
 import { createFeedback } from '../ui/feedback';
 import { createHud } from '../ui/hud';
@@ -27,6 +31,24 @@ export function mountStop(app: App): () => void {
   const el = h('section', { class: 'screen screen-stop' });
   const hud = createHud(app);
   el.append(hud.el);
+
+  // Modo en vivo: 20 s per question, points, chests and sabotages.
+  const live = state.live;
+  const timer = live ? createTimer() : null;
+  const pointsEl = h('div', { class: 'hud-points', 'aria-label': 'Puntos' });
+  let offLive: () => void = () => {};
+  let limitMs = 20000;
+  if (live && timer) {
+    el.classList.add('is-live');
+    pointsEl.innerHTML = `<span class="hud-points-num" data-testid="hud-points">0</span><span class="hud-points-label">puntos</span>`;
+    hud.el.querySelector('.hud-time')!.after(timer.el);
+    hud.el.querySelector('.hud-meter')!.before(pointsEl);
+    const num = pointsEl.querySelector<HTMLElement>('.hud-points-num')!;
+    const sync = () => (num.textContent = pts(live.me()?.score ?? 0));
+    offLive = live.onChange(sync);
+    sync();
+  }
+  const due = (fx: Effects | undefined, k: keyof Effects, i: number) => fx?.[k] !== undefined && fx[k]! <= i;
 
   const body = h('div', { class: 'stop-body' });
   body.innerHTML = `
@@ -92,6 +114,31 @@ export function mountStop(app: App): () => void {
     panel.scrollTop = 0;
     bindHotspots(i);
     app.announce(`${stop.time}. Pregunta ${i + 1} de ${total}. ${stop.prompt}`);
+    if (live && timer) startLiveQuestion(i);
+  }
+
+  function startLiveQuestion(i: number) {
+    const fx = live!.me()?.effects;
+    limitMs = due(fx, 'fast', i) ? 10000 : 20000;
+    const tags: string[] = [];
+    if (limitMs < 20000) tags.push('<span class="fx-tag is-bad">Reloj rápido: 10 s</span>');
+    if (due(fx, 'half', i)) tags.push('<span class="fx-tag is-bad">Comida chatarra: ½</span>');
+    if (due(fx, 'double', i)) tags.push('<span class="fx-tag is-good">Puntos ×2</span>');
+    if (tags.length) eyebrow.insertAdjacentHTML('beforeend', tags.join(''));
+    if (due(fx, 'sleepy', i)) {
+      stage.classList.add('sleepy');
+      setTimeout(() => stage.classList.remove('sleepy'), 4000);
+    }
+    timer!.start(limitMs, () => timeUp(i));
+  }
+
+  /** The 20 s ran out: counts as not healthy, 0 points. */
+  function timeUp(i: number) {
+    if (!alive || state.stopIndex !== i || !choices) return;
+    const answer = answerTimeout(state, content);
+    if (!answer) return;
+    choices.reveal(-1);
+    afterAnswer(i, answer, limitMs, true);
   }
 
   /** P1-1: props in the scene double as answers. */
@@ -119,12 +166,20 @@ export function mountStop(app: App): () => void {
   function pick(displayPos: number) {
     if (transitioning) return;
     const i = state.stopIndex;
+    if (!choices || state.answers[i]) return;
+    const elapsed = timer ? timer.stop() : 0;
     const answer = answerCurrent(state, content, displayPos);
-    if (!answer || !choices) return;
+    if (!answer) return;
+    choices.reveal(answer.optionIndex);
+    afterAnswer(i, answer, elapsed, false);
+  }
+
+  function afterAnswer(i: number, answer: Answer, elapsed: number, timedOut: boolean) {
+    if (!choices) return;
+    timer?.stop();
     const stop = content.stops[i];
     const delta = answer.healthy ? content.meta.step : -content.meta.step;
 
-    choices.reveal(answer.optionIndex);
     choices.highlight(null);
     sceneWrap.classList.add('answered');
     sceneWrap.querySelectorAll('.hotspot').forEach((s) => s.classList.remove('is-hover'));
@@ -144,19 +199,50 @@ export function mountStop(app: App): () => void {
     }
 
     const isLast = i === total - 1;
-    const fb = createFeedback(stop, answer.healthy, delta, isLast, next);
+    const fb = createFeedback(stop, answer.healthy, delta, isLast, next, {
+      timeout: timedOut,
+      lastLabel: live ? 'Terminar' : undefined,
+    });
     feedbackSlot.replaceChildren(fb.el);
+    if (live) void sendLive(i, answer.healthy, elapsed, fb.el, fb.next);
     const text = answer.healthy ? stop.feedback.healthy : stop.feedback.unhealthy;
-    app.announce(`${answer.healthy ? 'Decisión saludable' : 'Decisión poco saludable'}. ${text} Felicidad ${state.happiness} por ciento.`);
+    app.announce(
+      `${timedOut ? 'Se acabó el tiempo' : answer.healthy ? 'Decisión saludable' : 'Decisión poco saludable'}. ${timedOut ? '' : text} Felicidad ${state.happiness} por ciento.`,
+    );
     fb.next.focus({ preventScroll: true });
     fb.el.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }
+
+  /** Sends the answer to the server, shows the points, then any chest. Siguiente waits for both. */
+  async function sendLive(i: number, healthy: boolean, elapsed: number, fbEl: HTMLElement, nextBtn: HTMLButtonElement) {
+    nextBtn.disabled = true;
+    const line = h('p', { class: 'fb-points', 'data-testid': 'fb-points' }, 'Enviando…');
+    fbEl.querySelector('.feedback-head')!.after(line);
+    try {
+      const r = await live!.submit(i, healthy, elapsed);
+      if (!alive) return;
+      const notes = [r.half ? '½ por comida chatarra' : '', r.double ? '×2' : ''].filter(Boolean).join(' · ');
+      line.innerHTML = `<strong>+${pts(r.points)}</strong> puntos${notes ? ` <span class="fb-note">(${notes})</span>` : ''}`;
+      line.classList.toggle('is-zero', r.points === 0);
+      if (r.chest) await openChestDialog((c) => live!.openChest(c));
+    } catch (e) {
+      if (!alive) return;
+      if (errorCode(e) === 'game_over') {
+        app.go('podium');
+        return;
+      }
+      line.textContent = errorText(e);
+      line.classList.add('is-error');
+    }
+    nextBtn.disabled = false;
+    nextBtn.focus({ preventScroll: true });
   }
 
   async function next() {
     if (transitioning) return;
     const i = state.stopIndex;
     if (i >= total - 1) {
-      app.go('results');
+      app.go(live ? (live.isOver() ? 'podium' : 'wait') : 'results');
       return;
     }
     transitioning = true;
@@ -214,6 +300,8 @@ export function mountStop(app: App): () => void {
 
   return () => {
     alive = false;
+    timer?.stop();
+    offLive();
     stopSpeaking();
     cancelAnimationFrame(raf);
     document.removeEventListener('keydown', onKey);

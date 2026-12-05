@@ -1,0 +1,238 @@
+import { ICONS, esc, h, type App } from '../app';
+import { errorText, getBackend, sortPlayers, type Backend, type LiveGame, type LivePlayer } from '../live/backend';
+import { feedLine } from '../live/cards';
+import { fmtCode } from './join';
+import { fmtClock, podiumHtml, pts } from './live';
+
+const DURATIONS = [5, 8, 10];
+
+/** Teacher's projector screen: code + lobby → live leaderboard and feed → podium. */
+export function mountHost(app: App): () => void {
+  const total = app.content.stops.length;
+  const el = h('section', { class: 'screen screen-host', 'aria-labelledby': 'host-title' });
+  el.innerHTML = `<div class="host-loading card card-narrow"><h2 id="host-title" tabindex="-1">Creando el juego…</h2></div>`;
+  app.root.append(el);
+
+  let alive = true;
+  let backend: Backend;
+  let code = '';
+  let token = '';
+  let game: LiveGame | null = null;
+  let players: LivePlayer[] = [];
+  const feed: string[] = [];
+  let phase: 'lobby' | 'playing' | 'ended' | null = null;
+  let ending = false;
+  let unwatch: () => void = () => {};
+  let iv = 0;
+
+  const nick = (id: string | null) => players.find((p) => p.id === id)?.nickname ?? 'Alguien';
+  const endsAt = () => (game?.ends_at ? Date.parse(game.ends_at) - backend.offset : null);
+
+  const onUnload = (e: BeforeUnloadEvent) => {
+    if (phase !== 'ended') e.preventDefault();
+  };
+  window.addEventListener('beforeunload', onUnload);
+
+  async function create(minutes: number) {
+    try {
+      backend = await getBackend();
+      // Mock-only test hook: ?live=mock&mockdur=<seconds> for a very short game.
+      const params = new URLSearchParams(location.search);
+      const testDur = params.get('live') === 'mock' ? Number(params.get('mockdur')) : 0;
+      const g = await backend.createGame(testDur > 0 ? testDur : minutes * 60);
+      code = g.code;
+      token = g.token;
+      unwatch = await backend.watch(code, {
+        game: (row) => {
+          game = row;
+          render();
+        },
+        players: (list) => {
+          players = list;
+          render();
+        },
+        event: (e) => {
+          feed.unshift(feedLine(e.kind, nick(e.actor_id), nick(e.target_id), e.amount ?? 0));
+          feed.length = Math.min(feed.length, 8);
+          render();
+        },
+      });
+      if (!alive) unwatch();
+      iv = window.setInterval(tick, 250);
+    } catch (e) {
+      el.innerHTML = `<div class="card card-narrow"><h2 id="host-title" tabindex="-1">No se pudo crear el juego</h2>
+        <p class="form-error">${esc(errorText(e))}</p><div class="host-actions"></div></div>`;
+      const retry = h('button', { type: 'button', class: 'btn btn-primary' }, `${ICONS.retry}<span>Intentar otra vez</span>`);
+      retry.addEventListener('click', () => {
+        el.innerHTML = '';
+        void create(minutes);
+      });
+      const back = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Volver');
+      back.addEventListener('click', () => app.go('start'));
+      el.querySelector('.host-actions')!.append(retry, back);
+    }
+  }
+
+  /** Every 250 ms: the countdown, and ending the game at the buzzer. */
+  function tick() {
+    const end = endsAt();
+    const clock = el.querySelector<HTMLElement>('[data-testid=host-clock]');
+    if (end && clock) {
+      const left = end - Date.now();
+      clock.textContent = fmtClock(left);
+      clock.classList.toggle('is-low', left < 30_000);
+    }
+    if (game?.status === 'playing' && end && Date.now() >= end && !ending) void finish();
+  }
+
+  async function finish() {
+    ending = true;
+    try {
+      await backend.endGame(code, token);
+    } catch {
+      ending = false;
+    }
+  }
+
+  function render() {
+    if (!alive || !game) return;
+    const next = game.status;
+    if (next !== phase) {
+      phase = next;
+      if (phase === 'lobby') renderLobby();
+      if (phase === 'playing') renderPlaying();
+      if (phase === 'ended') renderEnded();
+    }
+    if (phase === 'lobby') updateLobby();
+    if (phase === 'playing') updatePlaying();
+    if (phase === 'ended') el.querySelector('.podium-board')!.innerHTML = podiumHtml(players);
+  }
+
+  function renderLobby() {
+    const url = `${location.host}${location.pathname === '/' ? '' : location.pathname}`;
+    el.innerHTML = `
+      <div class="host-lobby">
+        <div class="host-code card">
+          <p class="eyebrow">Modo en vivo · Un Día Feliz</p>
+          <h2 id="host-title" tabindex="-1">Entra a <span class="host-url">${esc(url)}</span>, toca <strong>Unirse con código</strong> y escribe:</h2>
+          <p class="host-code-num" data-testid="host-code" aria-label="Código ${code.split('').join(' ')}">${fmtCode(code)}</p>
+          <div class="host-settings">
+            <span class="field-label" id="dur-label">Tiempo de juego</span>
+            <div class="seg" role="radiogroup" aria-labelledby="dur-label">
+              ${DURATIONS.map(
+                (m) =>
+                  `<button type="button" role="radio" class="seg-btn" data-min="${m}" aria-checked="${game!.duration_s === m * 60}">${m} min</button>`,
+              ).join('')}
+            </div>
+          </div>
+          <div class="host-actions"></div>
+        </div>
+        <div class="host-room card">
+          <h3><span data-testid="host-count">0</span> jugadores</h3>
+          <ul class="host-players" data-testid="host-players"></ul>
+          <p class="host-empty">Esperando a los estudiantes…</p>
+        </div>
+      </div>`;
+    el.querySelectorAll<HTMLButtonElement>('.seg-btn').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const m = Number(b.dataset.min);
+        el.querySelectorAll('.seg-btn').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+        await backend.setDuration(code, token, m * 60).catch(() => {});
+      }),
+    );
+    const start = h(
+      'button',
+      { type: 'button', class: 'btn btn-primary btn-xl', 'data-testid': 'host-start', disabled: true },
+      `<span>Empezar</span>${ICONS.arrow}`,
+    );
+    start.addEventListener('click', async () => {
+      start.disabled = true;
+      try {
+        await backend.startGame(code, token);
+      } catch (e) {
+        start.disabled = false;
+        alert(errorText(e));
+      }
+    });
+    el.querySelector('.host-actions')!.append(start);
+    el.querySelector<HTMLElement>('#host-title')!.focus({ preventScroll: true });
+  }
+
+  function updateLobby() {
+    el.querySelector('[data-testid=host-count]')!.textContent = String(players.length);
+    el.querySelector<HTMLElement>('.host-empty')!.hidden = players.length > 0;
+    el.querySelector('.host-players')!.innerHTML = players
+      .slice()
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .map((p) => `<li>${esc(p.nickname)}</li>`)
+      .join('');
+    el.querySelector<HTMLButtonElement>('[data-testid=host-start]')!.disabled = players.length === 0;
+  }
+
+  function renderPlaying() {
+    el.innerHTML = `
+      <div class="host-play">
+        <header class="host-bar">
+          <span class="host-bar-code">Código <strong>${fmtCode(code)}</strong></span>
+          <h2 id="host-title" tabindex="-1" class="sr-only">Juego en marcha</h2>
+          <span class="host-clock" data-testid="host-clock" role="timer">—</span>
+          <span class="host-bar-actions"></span>
+        </header>
+        <div class="host-grid">
+          <ol class="leaderboard card" aria-label="Clasificación" data-testid="leaderboard"></ol>
+          <section class="feed card" aria-labelledby="feed-title">
+            <h3 id="feed-title">¡Cofres!</h3>
+            <ul class="feed-list" aria-live="polite" data-testid="feed"></ul>
+          </section>
+        </div>
+      </div>`;
+    const stop = h('button', { type: 'button', class: 'btn btn-secondary', 'data-testid': 'host-end' }, 'Terminar ahora');
+    stop.addEventListener('click', () => {
+      if (confirm('¿Terminar el juego ahora?')) void finish();
+    });
+    el.querySelector('.host-bar-actions')!.append(stop);
+    tick();
+  }
+
+  function updatePlaying() {
+    el.querySelector('.leaderboard')!.innerHTML = sortPlayers(players)
+      .map(
+        (p, i) => `<li class="lb-row${i < 3 ? ` top-${i + 1}` : ''}">
+          <span class="lb-rank">${i + 1}</span>
+          <span class="lb-name">${esc(p.nickname)}${p.shield ? ' <span class="lb-shield" aria-label="Escudo"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z" fill="#9FD3E8" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></span>' : ''}</span>
+          <span class="lb-progress" aria-label="${p.answered} de ${total}"><span style="width:${(p.answered / total) * 100}%"></span></span>
+          <span class="lb-pts" data-testid="lb-pts">${pts(p.score)}</span>
+        </li>`,
+      )
+      .join('');
+    el.querySelector('.feed-list')!.innerHTML = feed.length
+      ? feed.map((f) => `<li>${esc(f)}</li>`).join('')
+      : '<li class="feed-empty">Aquí vas a ver los robos y sabotajes.</li>';
+  }
+
+  function renderEnded() {
+    const winner = sortPlayers(players)[0];
+    el.innerHTML = `
+      <div class="podium-wrap host-podium">
+        <p class="eyebrow">¡Se acabó el tiempo!</p>
+        <h2 id="host-title" tabindex="-1" data-testid="host-winner">${winner ? `¡Ganó ${esc(winner.nickname)}!` : 'Fin del juego'}</h2>
+        <div class="podium-board"></div>
+        <div class="podium-actions"></div>
+      </div>`;
+    const again = h('button', { type: 'button', class: 'btn btn-primary btn-xl', 'data-testid': 'host-new' }, `${ICONS.retry}<span>Nuevo juego</span>`);
+    again.addEventListener('click', () => app.go('host'));
+    const home = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Volver al inicio');
+    home.addEventListener('click', () => app.go('start'));
+    el.querySelector('.podium-actions')!.append(again, home);
+    el.querySelector<HTMLElement>('#host-title')!.focus({ preventScroll: true });
+  }
+
+  void create(8);
+
+  return () => {
+    alive = false;
+    clearInterval(iv);
+    unwatch();
+    window.removeEventListener('beforeunload', onUnload);
+  };
+}

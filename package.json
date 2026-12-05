@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Un Día Feliz: Spanish III class presentation game",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -17,5 +19,8 @@
     "@types/node": "^22.20.7",
     "typescript": "^5.9.0",
     "vite": "^7.1.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
   }
 }
