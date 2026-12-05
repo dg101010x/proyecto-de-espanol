@@ -1,0 +1,445 @@
+{
+  "meta": {
+    "title": "Un Día Feliz",
+    "startHappiness": 50,
+    "step": 5
+  },
+  "stops": [
+    {
+      "id": "despertarse",
+      "time": "7:00 a. m.",
+      "label": "Despertarse",
+      "unit": "3",
+      "topic": "Actividad física",
+      "scene": "bedroom",
+      "outfit": "pajamas",
+      "lighting": "dawn",
+      "prompt": "Suena el despertador. ¿Qué haces?",
+      "options": [
+        {
+          "text": "Abro la ventana y me estiro cinco minutos.",
+          "healthy": true
+        },
+        {
+          "text": "Apago el despertador y duermo dos horas más.",
+          "healthy": false
+        },
+        {
+          "text": "Me quedo en la cama una hora para chatear en las redes sociales.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Buena decisión! Estirar por la mañana te da energía.",
+        "unhealthy": "Ay, no. Ahora vas a llegar tarde y con sueño."
+      }
+    },
+    {
+      "id": "espejo",
+      "time": "7:15 a. m.",
+      "label": "El espejo",
+      "unit": "1",
+      "topic": "¿Cómo somos?",
+      "scene": "bathroom",
+      "outfit": "pajamas",
+      "lighting": "morning",
+      "prompt": "Te miras en el espejo. ¿Qué te dices?",
+      "options": [
+        {
+          "text": "Soy capaz y perseverante. ¡Hoy va a ser un buen día!",
+          "healthy": true
+        },
+        {
+          "text": "Soy un desastre. Me siento melancólico y no quiero salir.",
+          "healthy": false
+        },
+        {
+          "text": "Nada. No me apetece hablar y vuelvo a la cama.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Eso es! Estar orgulloso de tus cualidades te hace más feliz.",
+        "unhealthy": "Uf. Ser tan exigente contigo te quita la energía."
+      }
+    },
+    {
+      "id": "desayuno",
+      "time": "7:30 a. m.",
+      "label": "El desayuno",
+      "unit": "3",
+      "topic": "Comer bien",
+      "scene": "kitchen",
+      "outfit": "casual",
+      "lighting": "morning",
+      "prompt": "Tienes hambre. ¿Qué desayunas?",
+      "options": [
+        {
+          "text": "Avena (granos enteros) con mango y leche descremada.",
+          "healthy": true
+        },
+        {
+          "text": "Tres donas y un refresco grande: todo ultraprocesado.",
+          "healthy": false
+        },
+        {
+          "text": "Nada. Dejo de lado el desayuno.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Buena decisión! Los granos enteros y la fruta te dan energía para la mañana.",
+        "unhealthy": "Ay, no. A las diez ya no tienes energía."
+      }
+    },
+    {
+      "id": "ir-a-la-escuela",
+      "time": "8:00 a. m.",
+      "label": "Ir a la escuela",
+      "unit": "3",
+      "topic": "Ciclovía en acción",
+      "scene": "street",
+      "outfit": "school",
+      "lighting": "bright",
+      "prompt": "La escuela está cerca y hace buen tiempo. ¿Cómo vas?",
+      "options": [
+        {
+          "text": "Voy en bicicleta por la ciclovía con un amigo, con agua para hidratarme.",
+          "healthy": true
+        },
+        {
+          "text": "Le pido a mi mamá que me lleve en coche, aunque está a cinco minutos.",
+          "healthy": false
+        },
+        {
+          "text": "No voy. Me quedo en casa a navegar por internet.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Qué bien! Ejercitarse por la mañana te despierta.",
+        "unhealthy": "Hmm. Pierdes una oportunidad fácil para ejercitarte."
+      }
+    },
+    {
+      "id": "biblioteca",
+      "time": "9:00 a. m.",
+      "label": "La biblioteca",
+      "unit": "2",
+      "topic": "Fiabilidad de internet",
+      "scene": "library",
+      "outfit": "school",
+      "lighting": "bright",
+      "prompt": "Para tu proyecto necesitas una cifra sobre la obesidad. ¿Qué haces?",
+      "options": [
+        {
+          "text": "Verifico el dominio y la fecha de actualización, y cito la fuente.",
+          "healthy": true
+        },
+        {
+          "text": "Copio la primera cifra de un anuncio publicitario.",
+          "healthy": false
+        },
+        {
+          "text": "Descargo el proyecto de otro estudiante y lo entrego como mío.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Excelente! Un buen usuario verifica la fiabilidad antes de fiarse.",
+        "unhealthy": "Ay. Esa información no es fiable y tu proyecto pierde puntos."
+      }
+    },
+    {
+      "id": "en-clase",
+      "time": "10:00 a. m.",
+      "label": "En clase",
+      "unit": "1",
+      "topic": "¿Cómo somos?",
+      "scene": "classroom",
+      "outfit": "school",
+      "lighting": "bright",
+      "prompt": "Mañana tienes un examen y tienes nervios. ¿Qué haces?",
+      "options": [
+        {
+          "text": "Soy perseverante: estudio un poco cada día y aprovecho la ayuda de la profesora.",
+          "healthy": true
+        },
+        {
+          "text": "Estudio toda la noche con una bebida energética.",
+          "healthy": false
+        },
+        {
+          "text": "No estudio. Espero tener suerte.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Perfecto! Pedir ayuda a tiempo baja el estrés.",
+        "unhealthy": "Ay. El estrés sube y duermes mal."
+      }
+    },
+    {
+      "id": "recreo",
+      "time": "11:00 a. m.",
+      "label": "El recreo",
+      "unit": "1",
+      "topic": "Las cualidades positivas",
+      "scene": "schoolyard",
+      "outfit": "school",
+      "lighting": "bright",
+      "prompt": "Tu amigo está triste y está solo. ¿Qué haces?",
+      "options": [
+        {
+          "text": "Me siento con él y lo escucho con empatía.",
+          "healthy": true
+        },
+        {
+          "text": "Me río de él con otros chicos.",
+          "healthy": false
+        },
+        {
+          "text": "Lo ignoro y miro mi móvil.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Qué bondad! Ayudar a otros también te hace feliz.",
+        "unhealthy": "Uf. Tu amigo se siente peor, y tú también."
+      }
+    },
+    {
+      "id": "almuerzo",
+      "time": "12:30 p. m.",
+      "label": "El almuerzo",
+      "unit": "3",
+      "topic": "Publicidad que engorda",
+      "scene": "cafeteria",
+      "outfit": "school",
+      "lighting": "midday",
+      "prompt": "Es la hora del almuerzo. ¿Qué eliges?",
+      "options": [
+        {
+          "text": "Una ensalada con pollo y una manzana: una porción con variedad.",
+          "healthy": true
+        },
+        {
+          "text": "Papas fritas y una pizza entera, como en los comerciales.",
+          "healthy": false
+        },
+        {
+          "text": "Solo caramelos. Es comida chatarra, ¡pero me agrada!",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Bien hecho! La variedad te da energía para toda la tarde.",
+        "unhealthy": "Ay, no. La comida chatarra te deja sin energía."
+      }
+    },
+    {
+      "id": "educacion-fisica",
+      "time": "1:30 p. m.",
+      "label": "Educación física",
+      "unit": "3",
+      "topic": "Actividad física",
+      "scene": "gym",
+      "outfit": "sport",
+      "lighting": "midday",
+      "prompt": "En educación física, el profesor forma equipos. ¿Qué haces?",
+      "options": [
+        {
+          "text": "Me uno a mi equipo, hago abdominales y animo a los demás.",
+          "healthy": true
+        },
+        {
+          "text": "Me siento en las gradas con el móvil y dejo de lado el ejercicio.",
+          "healthy": false
+        },
+        {
+          "text": "Levanto pesas muy pesadas sin estirar, solo para impresionar.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Gran trabajo en equipo! Estar en forma y animar a otros te da plenitud.",
+        "unhealthy": "¡Ay! Sin ejercicio o sin estirar, terminas cansado o lastimado."
+      }
+    },
+    {
+      "id": "tiempo-libre",
+      "time": "3:30 p. m.",
+      "label": "Tiempo libre",
+      "unit": "1",
+      "topic": "El tiempo libre",
+      "scene": "park",
+      "outfit": "casual",
+      "outfitOnHealthy": "sport",
+      "lighting": "golden",
+      "prompt": "Tienes tiempo libre después de clases. ¿Qué prefieres hacer?",
+      "options": [
+        {
+          "text": "Juego al fútbol en el parque con mis amigos. ¡Lo paso bien!",
+          "healthy": true
+        },
+        {
+          "text": "Paso cuatro horas en casa navegando por internet.",
+          "healthy": false
+        },
+        {
+          "text": "Me aburro en el sofá toda la tarde.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Golazo! Moverte con amigos te pone de buen humor.",
+        "unhealthy": "Hmm. Las horas pasan y te sientes peor."
+      }
+    },
+    {
+      "id": "en-casa",
+      "time": "4:30 p. m.",
+      "label": "En casa",
+      "unit": "2",
+      "topic": "Protección en internet",
+      "scene": "living-room",
+      "outfit": "casual",
+      "lighting": "golden",
+      "prompt": "Un desconocido te hace una solicitud de amistad y te pide tu contraseña. ¿Qué haces?",
+      "options": [
+        {
+          "text": "Lo bloqueo y se lo cuento a mis padres.",
+          "healthy": true
+        },
+        {
+          "text": "Acepto su solicitud. ¡Quiero más seguidores!",
+          "healthy": false
+        },
+        {
+          "text": "Le doy mi contraseña porque dice que tiene un regalo.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Muy bien! Bloquear a un desconocido reduce el riesgo.",
+        "unhealthy": "¡Cuidado! Ahora un desconocido puede localizarte y usar tu cuenta."
+      }
+    },
+    {
+      "id": "voluntariado",
+      "time": "5:00 p. m.",
+      "label": "El voluntariado",
+      "unit": "2",
+      "topic": "Campañas",
+      "scene": "community",
+      "outfit": "casual",
+      "lighting": "late-afternoon",
+      "prompt": "Una ONG lanza una campaña para limpiar el parque. ¿Qué haces?",
+      "options": [
+        {
+          "text": "Me inscribo, apoyo la campaña y llevo a un amigo.",
+          "healthy": true
+        },
+        {
+          "text": "Le doy «me gusta» a la etiqueta y sigo viendo videos.",
+          "healthy": false
+        },
+        {
+          "text": "No hago nada. Es problema de otros.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Increíble! Aportar a tu entorno te da propósito.",
+        "unhealthy": "Ay. Pierdes la oportunidad de llevar a cabo algo bonito."
+      }
+    },
+    {
+      "id": "mercado",
+      "time": "6:00 p. m.",
+      "label": "El mercado",
+      "unit": "3",
+      "topic": "Frutas y más",
+      "scene": "market",
+      "outfit": "casual",
+      "lighting": "late-afternoon",
+      "prompt": "Vas al mercado con tu familia a comprar las onces de mañana. ¿Qué eliges?",
+      "options": [
+        {
+          "text": "Frutas de la cosecha: guanábana, maracuyá y mango.",
+          "healthy": true
+        },
+        {
+          "text": "Bolsas de papitas y galletas ultraprocesadas.",
+          "healthy": false
+        },
+        {
+          "text": "Un refresco gigante para endulzar el día.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Qué rico! La fruta es la merienda más saludable.",
+        "unhealthy": "Hmm. Tanta azúcar y sal aumentan el riesgo de sobrepeso."
+      }
+    },
+    {
+      "id": "cena",
+      "time": "7:00 p. m.",
+      "label": "La cena",
+      "unit": "3",
+      "topic": "Etiqueta en las comidas",
+      "scene": "dining",
+      "outfit": "casual",
+      "lighting": "evening",
+      "prompt": "La cena está servida. ¿Qué haces?",
+      "options": [
+        {
+          "text": "Digo «¡Buen provecho!», mastico con calma y hablo de mi día.",
+          "healthy": true
+        },
+        {
+          "text": "Contesto mensajes en el móvil durante toda la cena.",
+          "healthy": false
+        },
+        {
+          "text": "Me llevo el plato al sofá para jugar videojuegos.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Qué buenos modales! Hablar con tu familia te hace sentir bien.",
+        "unhealthy": "Hmm. Es descortés, y te sientes más solo esta noche."
+      }
+    },
+    {
+      "id": "a-dormir",
+      "time": "10:00 p. m.",
+      "label": "A dormir",
+      "unit": "2",
+      "topic": "Redes sociales",
+      "scene": "bedroom-night",
+      "outfit": "pajamas",
+      "lighting": "night",
+      "prompt": "Mañana tienes clase y tienes sueño. ¿Qué haces?",
+      "options": [
+        {
+          "text": "Me desconecto: apago el móvil, escucho música suave y pienso con gratitud en mi día.",
+          "healthy": true
+        },
+        {
+          "text": "Veo series en el móvil hasta las dos de la mañana.",
+          "healthy": false
+        },
+        {
+          "text": "Tomo un tinto y juego videojuegos.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Dulces sueños! El descanso es un relajante natural.",
+        "unhealthy": "Ay, no. Mañana vas a estar muy cansado."
+      }
+    }
+  ]
+}
