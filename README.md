@@ -1,96 +1,39 @@
-# Un Día Feliz
+## Modo en vivo (live classroom game)
 
-A browser game for our Spanish III presentation (Units 1, 2 and 3). Each student takes a photo of their face, then lives one school day in first person and makes 15 decisions. Each question uses vocabulary from Units 1–3 (`Vocabulario_Unidades_1-3.pdf`), and the whole game is in Spanish, with no English help. Healthy choices raise the **Felicidad** meter. The full spec is in [`docs/Un-Dia-Feliz-PRD.md`](docs/Un-Dia-Feliz-PRD.md).
+Like Blooket's Gold Quest. The teacher hosts, students play on their own devices at their own pace.
 
-- **Privacy:** the photo exists only in the tab's memory (a canvas and a `blob:` URL). Nothing is uploaded or saved: no localStorage, cookies, analytics or server. The only outside requests are for Google Fonts. On Vercel, a Content-Security-Policy enforces this.
-- **No dead ends:** if the camera is blocked or missing, students can upload a photo or choose **Jugar sin foto**.
+1. The teacher opens **Crear juego en vivo (profesor)** on the projector, picks a time limit (5, 8 or 10 minutes, default 8) and gets a **6-digit code**.
+2. Students choose **Unirse con código**, type the code and a nickname, take their selfie (optional), and wait in the lobby.
+3. The teacher presses **Empezar**. Everyone plays the same 15 questions at their own pace, with **20 seconds per question**. If time runs out, the question counts as unanswered.
+4. **Points:** a healthy answer earns 500–1000 points (faster answers earn more). Unhealthy answers and timeouts earn 0.
+5. **Cofres:** for each player, 3 random questions hide a chest. A healthy answer there opens 3 face-down cards, and the player flips one. Sabotages hit a random other player:
 
-## Run it locally
+   | Card | Effect |
+   |---|---|
+   | ¡Robar! | Steal 20% of their points |
+   | ¡Intercambiar! | Swap totals |
+   | ¡A dormir! | Their eyes close for 4 s on their next question |
+   | ¡Comida chatarra! | Their next correct answer is worth half |
+   | ¡Reloj rápido! | They get only 10 s on their next question |
+   | +500 / ×2 / Escudo | Bonus points, double points on your next correct answer, or a shield that blocks the next sabotage |
 
-Needs Node 22 or newer.
+6. The projector shows a live leaderboard and a sabotage feed. When the time limit ends (or the teacher presses **Terminar**), every screen shows the top-3 podium and the winner.
 
-```bash
-npm install
-```
+Solo mode is unchanged.
 
-```bash
-npm run dev
-```
+### Backend
 
-Then open http://localhost:5173. The camera works on `localhost`. Any other address needs HTTPS.
+- Supabase project `un-dia-feliz` (free tier, us-west-1). The schema is in `supabase/migrations/`.
+- All scoring and chests run server-side in Postgres functions (`create_game`, `join_game`, `start_game`, `end_game`, `submit_answer`, `open_chest`). Each call checks a game or player token, so students can't edit scores from the browser.
+- Realtime updates come from Supabase Realtime.
+- The Supabase URL and publishable key live in `src/live/config.ts`. That key is meant to be public.
 
-## Build
+### Privacy in live mode
 
-```bash
-npm run build
-```
+- Only the **nickname, answers and scores** are sent. **Photos never leave the device.**
+- Games are deleted automatically after 24 hours.
+- Solo mode still sends nothing.
 
-The build type-checks the code and validates `src/content/stops.json`. If the content breaks the schema, the build fails and lists the problems.
+### Testing live mode
 
-```bash
-npm run preview
-```
-
-## Edit the questions
-
-All Spanish content lives in [`src/content/stops.json`](src/content/stops.json). Change the text there and the game changes; you don't need to touch any code.
-
-Rules (checked when the game starts and when it builds, so a broken edit can't be deployed):
-
-- each stop has exactly 3 options, and exactly one has `"healthy": true`
-- `prompt`, each option's `text`, and both `feedback` lines are plain Spanish strings
-- `scene` is one of: `bedroom`, `bathroom`, `kitchen`, `street`, `classroom`, `schoolyard`, `cafeteria`, `park`, `community`, `dining`, `bedroom-night`, `library`, `gym`, `living-room`, `market`
-- `outfit` (and the optional `outfitOnHealthy`) is one of `pajamas | casual | school | sport`
-- `lighting` is one of `dawn | morning | bright | midday | golden | late-afternoon | evening | night`
-- `unit` (`"1"`, `"2"` or `"3"`) is shown to players as "Unidad …" and in the end-of-day recap
-- the healthy option is listed first in the file; the game shuffles the order on screen
-
-Each scene's clickable props match the option order, so if you rewrite an option, keep its meaning (for example, option 0 in `desayuno` is the oatmeal bowl in the kitchen scene). Have the teacher or a fluent speaker check every line before presentation day.
-
-## Test
-
-```bash
-npx playwright install chromium
-```
-
-```bash
-npm test
-```
-
-The suite builds the site, serves it, and runs:
-
-1. A full playthrough with Chrome's fake camera: retake, mirror reveal, no English anywhere, scoring, results, play again, and a check that no requests leave the site except Google Fonts and that the old photo URL is revoked.
-2. Camera denied → **Jugar sin foto** → the whole day.
-3. No camera → **Subir una foto**.
-4. Keyboard only at 1024×600 (Enter, 1/2/3), with no page scroll.
-5. All 15 stops have their own scene, each with 4 layers and enough drawn detail.
-
-## Deploy to Vercel
-
-1. In Vercel, choose **Add New → Project** and import this GitHub repository.
-2. Vercel reads `vercel.json`: framework Vite, build `npm run build`, output `dist`, Node.js 22.x (from `package.json`). Leave the defaults.
-3. Click **Deploy**. Every push to `main` redeploys; other branches get preview URLs.
-4. Open the `https://…vercel.app` link on a **school Chromebook** before presentation day. Some districts block the camera per site; if yours does, the game still works with upload or no photo.
-
-Don't host the game inside a claude.ai artifact: its sandboxed frame blocks the camera.
-
-## Before presentation day
-
-- [ ] Test the deployed URL on a real school Chromebook, including the camera permission.
-- [ ] If the camera is blocked, check that **Subir una foto** and **Jugar sin foto** still work.
-- [ ] Time a full playthrough. The target is 4–6 minutes.
-
-## How it's built
-
-Vite and TypeScript, plain DOM and inline SVG, with no framework and no backend.
-
-| Path | What it does |
-|---|---|
-| `src/main.ts` | Boots the game, validates content, and switches between screens |
-| `src/state.ts` | The single `GameState` object: answers, happiness, shuffles, score bands |
-| `src/screens/` | Start, permission, capture, confirm, intro, stop, results |
-| `src/camera/` | `getUserMedia`, 3-2-1 countdown, circle crop, upload fallback |
-| `src/avatar/Avatar.ts` | Face-on-body SVG: 4 outfits, 3 moods |
-| `src/scenes/*.svg.ts` | 15 first-person scenes, each split into `back` / `mid` / `props` / `fore` layers |
-| `src/ui/` | HUD, choices, feedback, day arc, read-aloud |
-| `src/content/` | `stops.json`, its types, and the validator |
+- `?live=mock` runs live mode with an in-browser fake server (no network). The Playwright tests in `tests/live.spec.ts` use it.
