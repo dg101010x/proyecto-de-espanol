@@ -61,11 +61,6 @@ function boot() {
       announcer.textContent = '';
       requestAnimationFrame(() => (announcer.textContent = message));
     },
-    setHelp(on) {
-      app.state.helpOn = on;
-      document.body.classList.toggle('help-on', on);
-      document.querySelectorAll('.help-toggle').forEach((b) => b.setAttribute('aria-pressed', String(on)));
-    },
   };
 
   // The photo only lives in memory: drop it when the tab goes away.

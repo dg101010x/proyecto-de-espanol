@@ -10,12 +10,8 @@ export type Lighting =
   | 'evening'
   | 'night';
 
-export interface Bilingual {
-  es: string;
-  en: string;
-}
-
-export interface Option extends Bilingual {
+export interface Option {
+  text: string;
   healthy: boolean;
 }
 
@@ -30,9 +26,9 @@ export interface Stop {
   /** Optional outfit the avatar switches to after a healthy answer (e.g. sport at free time). */
   outfitOnHealthy?: Outfit;
   lighting: Lighting;
-  prompt: Bilingual;
+  prompt: string;
   options: Option[];
-  feedback: { healthy: Bilingual; unhealthy: Bilingual };
+  feedback: { healthy: string; unhealthy: string };
 }
 
 export interface Content {

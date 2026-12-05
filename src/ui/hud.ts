@@ -1,5 +1,4 @@
 import { esc, h, type App } from '../app';
-import { helpToggle } from './helpToggle';
 
 /** Parses "7:30 a. m." → minutes since midnight, for the clock hands. */
 export function parseTime(t: string): number {
@@ -41,7 +40,6 @@ export function createHud(app: App): Hud {
       <span class="meter-pct" data-testid="meter-pct"></span>
       <span class="meter-chip" aria-hidden="true"></span>
     </div>`;
-  el.append(helpToggle(app));
 
   const timeText = el.querySelector<HTMLElement>('.hud-time-text')!;
   const handH = el.querySelector<SVGLineElement>('.hand-h')!;

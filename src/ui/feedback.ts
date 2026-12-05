@@ -14,8 +14,7 @@ export function createFeedback(stop: Stop, healthy: boolean, delta: number, isLa
       <span class="feedback-kicker">${healthy ? 'Decisión saludable' : 'Decisión poco saludable'}</span>
       <span class="feedback-delta">${delta > 0 ? '+' : '−'}${Math.abs(delta)} Felicidad</span>
     </div>
-    <p class="es">${esc(fb.es)}</p>
-    <p class="en" lang="en">${esc(fb.en)}</p>`;
+    <p class="es">${esc(fb)}</p>`;
   const next = h(
     'button',
     { type: 'button', class: 'btn btn-primary btn-next', 'data-testid': 'next' },

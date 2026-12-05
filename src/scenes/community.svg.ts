@@ -59,7 +59,7 @@ export const community: SceneRender = () =>
         <text x="0" y="-100" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="34" fill="#FFFAF0">Limpieza del parque</text>
         <text x="0" y="-26" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="40" fill="#C8431F">¡Voluntarios!</text>
         <text x="0" y="20" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="22" fill="#1F2A44">Sábado · 5:00 p. m.</text>
-        <text x="0" y="52" text-anchor="middle" font-family="Nunito" font-weight="700" font-size="20" fill="#4A5571">Trae guantes y a un amigo</text>
+        <text x="0" y="52" text-anchor="middle" font-family="Nunito" font-weight="700" font-size="20" fill="#4A5571">#ParqueLimpio · ¡Inscríbete!</text>
         <circle class="k" cx="140" cy="100" r="30" fill="#FFC83D"/>
         <path d="M126 100l10 10 18-20" stroke="#1F2A44" stroke-width="5" fill="none"/>
       </g>

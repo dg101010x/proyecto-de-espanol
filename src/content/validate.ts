@@ -13,6 +13,10 @@ export const SCENE_IDS = [
   'community',
   'dining',
   'bedroom-night',
+  'library',
+  'gym',
+  'living-room',
+  'market',
 ] as const;
 
 export const OUTFITS = ['pajamas', 'casual', 'school', 'sport'] as const;
@@ -31,13 +35,8 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 
-function checkBilingual(v: unknown, where: string, errors: string[]): void {
-  if (!isObj(v)) {
-    errors.push(`${where}: debe tener "es" y "en".`);
-    return;
-  }
-  if (!isStr(v.es)) errors.push(`${where}: falta el texto "es".`);
-  if (!isStr(v.en)) errors.push(`${where}: falta el texto "en".`);
+function checkText(v: unknown, where: string, errors: string[]): void {
+  if (!isStr(v)) errors.push(`${where}: falta el texto.`);
 }
 
 /** Returns a list of human-readable problems. Empty list means the content is valid. */
@@ -85,7 +84,7 @@ export function validateContent(data: unknown): string[] {
     if (!(LIGHTINGS as readonly unknown[]).includes(s.lighting))
       errors.push(`${where}: "lighting" debe ser uno de ${LIGHTINGS.join(', ')}.`);
 
-    checkBilingual(s.prompt, `${where}.prompt`, errors);
+    checkText(s.prompt, `${where}.prompt`, errors);
 
     const opts = s.options;
     if (!Array.isArray(opts) || opts.length !== 3) {
@@ -93,7 +92,7 @@ export function validateContent(data: unknown): string[] {
     } else {
       let healthy = 0;
       opts.forEach((o: unknown, j: number) => {
-        checkBilingual(o, `${where}.options[${j}]`, errors);
+        checkText(isObj(o) ? o.text : undefined, `${where}.options[${j}].text`, errors);
         if (!isObj(o) || typeof o.healthy !== 'boolean')
           errors.push(`${where}.options[${j}]: "healthy" debe ser true o false.`);
         else if (o.healthy) healthy++;
@@ -104,8 +103,8 @@ export function validateContent(data: unknown): string[] {
     const fb = s.feedback;
     if (!isObj(fb)) errors.push(`${where}.feedback: falta.`);
     else {
-      checkBilingual(fb.healthy, `${where}.feedback.healthy`, errors);
-      checkBilingual(fb.unhealthy, `${where}.feedback.unhealthy`, errors);
+      checkText(fb.healthy, `${where}.feedback.healthy`, errors);
+      checkText(fb.unhealthy, `${where}.feedback.unhealthy`, errors);
     }
   });
 

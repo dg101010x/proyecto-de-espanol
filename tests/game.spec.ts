@@ -7,6 +7,7 @@ const CSP = (JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url),
 }).headers[0].headers.find((h) => h.key === 'Content-Security-Policy')!.value;
 
 const BASE = 'http://localhost:4173';
+const STOPS = 15;
 const FAKE_CAMERA = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
 
 /** Answers the current stop. healthy=true picks the healthy option (original index 0). */
@@ -19,8 +20,8 @@ async function answer(page: Page, healthy: boolean) {
 }
 
 async function playDay(page: Page, pattern: (i: number) => boolean) {
-  for (let i = 0; i < 11; i++) {
-    await expect(page.getByTestId('hud-count')).toHaveText(`Pregunta ${i + 1} de 11`);
+  for (let i = 0; i < STOPS; i++) {
+    await expect(page.getByTestId('hud-count')).toHaveText(`Pregunta ${i + 1} de ${STOPS}`);
     await answer(page, pattern(i));
     await expect(page.getByTestId('feedback')).toBeVisible();
     // Answers can't be changed after submitting.
@@ -95,28 +96,27 @@ test('full playthrough with a fake camera', async () => {
   await page.getByTestId('next').click();
   await expect(page.locator('svg.scene-svg[data-scene="bathroom"] svg.avatar image')).toHaveAttribute('href', /^blob:/);
 
-  // English help: off by default, persists once on.
-  await expect(page.locator('.prompt .en')).toBeHidden();
-  await page.locator('.help-toggle').click();
-  await expect(page.locator('.prompt .en')).toBeVisible();
+  // Everything is in Spanish: no English help toggle, no English lines.
+  await expect(page.locator('.help-toggle, .en, [lang="en"]')).toHaveCount(0);
 
-  for (let i = 1; i < 11; i++) {
-    const healthy = i % 2 === 0; // stops 2,4,6,8,10 unhealthy
-    await expect(page.getByTestId('hud-count')).toHaveText(`Pregunta ${i + 1} de 11`);
+  for (let i = 1; i < STOPS; i++) {
+    const healthy = i % 2 === 0; // odd stops (2nd, 4th, …, 14th) unhealthy
+    await expect(page.getByTestId('hud-count')).toHaveText(`Pregunta ${i + 1} de ${STOPS}`);
     await answer(page, healthy);
     const fb = page.getByTestId('feedback');
     await expect(fb).toBeVisible();
     if (!healthy) await expect(page.locator('.choice.is-best .choice-tag')).toHaveText('La mejor opción');
-    await expect(fb.locator('.en')).toBeVisible();
     await page.getByTestId('next').click();
   }
 
-  // 50 + 5 (stop1) + 5×(+5) + 5×(−5) = 55
+  // 50 + 5 (stop 1) + 7×(+5) + 7×(−5) = 55
   await expect(page.getByTestId('results-pct')).toHaveText('55%');
-  await expect(page.getByTestId('results-count')).toHaveText('Tomaste 6 de 11 decisiones saludables');
+  await expect(page.getByTestId('results-count')).toHaveText(`Tomaste 8 de ${STOPS} decisiones saludables`);
   await expect(page.getByTestId('results-title')).toHaveText('Un día normal');
-  await expect(page.locator('.remember-list li')).toHaveCount(5);
-  await expect(page.locator('.recap-item')).toHaveCount(11);
+  await expect(page.locator('.remember-list li')).toHaveCount(7);
+  await expect(page.locator('.recap-item')).toHaveCount(STOPS);
+  await expect(page.locator('.recap-unit').first()).toHaveText(/^Unidad [123]$/);
+  await expect(page.locator('.help-toggle, .en, [lang="en"]')).toHaveCount(0);
 
   // Play again: same photo, reshuffled day, back to 50%.
   await page.getByTestId('play-again').click();
@@ -169,8 +169,8 @@ test('camera denied: finishes with "Jugar sin foto"', async () => {
   await page.getByTestId('confirm-go').click();
   await page.getByTestId('open-eyes').click();
   await playDay(page, (i) => i < 4);
-  // 50 + 4×5 − 7×5 = 35
-  await expect(page.getByTestId('results-pct')).toHaveText('35%');
+  // 50 + 4×5 − 11×5 = 15
+  await expect(page.getByTestId('results-pct')).toHaveText('15%');
   await expect(page.getByTestId('results-title')).toHaveText('Un día difícil. ¡Mañana es otro día!');
 });
 
@@ -211,13 +211,13 @@ test('keyboard: Enter starts, 1/2/3 answers, Enter advances', async () => {
   await page.getByTestId('no-photo').click();
   await page.keyboard.press('Enter'); // ¡Listo!
   await page.keyboard.press('Enter'); // Abrir los ojos
-  await expect(page.getByTestId('hud-count')).toHaveText('Pregunta 1 de 11');
+  await expect(page.getByTestId('hud-count')).toHaveText(`Pregunta 1 de ${STOPS}`);
   await page.keyboard.press('2');
   await expect(page.getByTestId('feedback')).toBeVisible();
   await page.keyboard.press('1'); // ignored: answer is locked
   await expect(page.locator('.choice.is-correct, .choice.is-wrong')).toHaveCount(1);
   await page.keyboard.press('Enter'); // Siguiente is focused
-  await expect(page.getByTestId('hud-count')).toHaveText('Pregunta 2 de 11');
+  await expect(page.getByTestId('hud-count')).toHaveText(`Pregunta 2 de ${STOPS}`);
   // Scenes fit without page scroll at 1024×600.
   const scroll = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
   expect(scroll).toBeLessThanOrEqual(0);
@@ -231,7 +231,10 @@ test('every scene meets the layer and prop detail bar', async () => {
   await page.getByTestId('no-photo').click();
   await page.getByTestId('confirm-go').click();
   await page.getByTestId('open-eyes').click();
-  for (let i = 0; i < 11; i++) {
+  const seen = new Set<string>();
+  for (let i = 0; i < STOPS; i++) {
+    await expect(page.getByTestId('hud-count')).toHaveText(`Pregunta ${i + 1} de ${STOPS}`);
+    seen.add((await page.locator('svg.scene-svg').getAttribute('data-scene'))!);
     const stats = await page.locator('.scene-svg').evaluate((svg) => ({
       layers: svg.querySelectorAll(':scope > .layer').length,
       // Count distinct drawn groups/shapes in props+mid+fore as a proxy for "8+ props".
@@ -242,4 +245,5 @@ test('every scene meets the layer and prop detail bar', async () => {
     await answer(page, true);
     await page.getByTestId('next').click();
   }
+  expect(seen.size).toBe(STOPS); // every stop has its own scene
 });

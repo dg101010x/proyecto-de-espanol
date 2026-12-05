@@ -1,23 +1,37 @@
 {
-  "meta": { "title": "Un Día Feliz", "startHappiness": 50, "step": 5 },
+  "meta": {
+    "title": "Un Día Feliz",
+    "startHappiness": 50,
+    "step": 5
+  },
   "stops": [
     {
       "id": "despertarse",
       "time": "7:00 a. m.",
       "label": "Despertarse",
-      "unit": "2/3",
+      "unit": "3",
+      "topic": "Actividad física",
       "scene": "bedroom",
       "outfit": "pajamas",
       "lighting": "dawn",
-      "prompt": { "es": "Suena el despertador. ¿Qué haces?", "en": "The alarm goes off. What do you do?" },
+      "prompt": "Suena el despertador. ¿Qué haces?",
       "options": [
-        { "es": "Me levanto y abro la ventana.", "en": "I get up and open the window.", "healthy": true },
-        { "es": "Apago el despertador y duermo dos horas más.", "en": "I turn off the alarm and sleep two more hours.", "healthy": false },
-        { "es": "Miro el celular en la cama por una hora.", "en": "I look at my phone in bed for an hour.", "healthy": false }
+        {
+          "text": "Abro la ventana y me estiro cinco minutos.",
+          "healthy": true
+        },
+        {
+          "text": "Apago el despertador y duermo dos horas más.",
+          "healthy": false
+        },
+        {
+          "text": "Me quedo en la cama una hora para chatear en las redes sociales.",
+          "healthy": false
+        }
       ],
       "feedback": {
-        "healthy": { "es": "¡Buena decisión! Empiezas el día con energía.", "en": "Good call. You start the day with energy." },
-        "unhealthy": { "es": "Ay, no. Ahora vas a llegar tarde y con sueño.", "en": "Oh no. Now you'll be late and sleepy." }
+        "healthy": "¡Buena decisión! Estirar por la mañana te da energía.",
+        "unhealthy": "Ay, no. Ahora vas a llegar tarde y con sueño."
       }
     },
     {
@@ -25,76 +39,144 @@
       "time": "7:15 a. m.",
       "label": "El espejo",
       "unit": "1",
-      "topic": "La personalidad y las cualidades positivas",
+      "topic": "¿Cómo somos?",
       "scene": "bathroom",
       "outfit": "pajamas",
       "lighting": "morning",
-      "prompt": { "es": "Te miras en el espejo. ¿Qué te dices?", "en": "You look in the mirror. What do you tell yourself?" },
+      "prompt": "Te miras en el espejo. ¿Qué te dices?",
       "options": [
-        { "es": "Tengo talento y puedo hacerlo. ¡Hoy va a ser un buen día!", "en": "I have talent and I can do it. Today is going to be a good day!", "healthy": true },
-        { "es": "Soy un desastre. No quiero salir.", "en": "I'm a disaster. I don't want to go out.", "healthy": false },
-        { "es": "No digo nada y vuelvo a la cama.", "en": "I say nothing and go back to bed.", "healthy": false }
+        {
+          "text": "Soy capaz y perseverante. ¡Hoy va a ser un buen día!",
+          "healthy": true
+        },
+        {
+          "text": "Soy un desastre. Me siento melancólico y no quiero salir.",
+          "healthy": false
+        },
+        {
+          "text": "Nada. No me apetece hablar y vuelvo a la cama.",
+          "healthy": false
+        }
       ],
       "feedback": {
-        "healthy": { "es": "¡Eso es! Hablarte con cariño te hace más feliz.", "en": "That's it! Talking to yourself kindly makes you happier." },
-        "unhealthy": { "es": "Uf. Ser duro contigo mismo te quita la energía.", "en": "Ugh. Being hard on yourself drains your energy." }
+        "healthy": "¡Eso es! Estar orgulloso de tus cualidades te hace más feliz.",
+        "unhealthy": "Uf. Ser tan exigente contigo te quita la energía."
       }
     },
     {
       "id": "desayuno",
       "time": "7:30 a. m.",
       "label": "El desayuno",
-      "unit": "2/3",
+      "unit": "3",
+      "topic": "Comer bien",
       "scene": "kitchen",
       "outfit": "casual",
       "lighting": "morning",
-      "prompt": { "es": "Tienes hambre. ¿Qué desayunas?", "en": "You're hungry. What do you eat for breakfast?" },
+      "prompt": "Tienes hambre. ¿Qué desayunas?",
       "options": [
-        { "es": "Un tazón de avena con fruta y un vaso de agua.", "en": "A bowl of oatmeal with fruit and a glass of water.", "healthy": true },
-        { "es": "Tres donas y un refresco grande.", "en": "Three donuts and a large soda.", "healthy": false },
-        { "es": "Nada. No desayuno.", "en": "Nothing. I don't eat breakfast.", "healthy": false }
+        {
+          "text": "Avena (granos enteros) con mango y leche descremada.",
+          "healthy": true
+        },
+        {
+          "text": "Tres donas y un refresco grande: todo ultraprocesado.",
+          "healthy": false
+        },
+        {
+          "text": "Nada. Dejo de lado el desayuno.",
+          "healthy": false
+        }
       ],
       "feedback": {
-        "healthy": { "es": "¡Buena decisión! La avena y la fruta te dan energía para la mañana.", "en": "Good call. Oatmeal and fruit give you energy for the morning." },
-        "unhealthy": { "es": "Ay, no. A las diez ya no tienes energía.", "en": "Oh no. By ten you're out of energy." }
+        "healthy": "¡Buena decisión! Los granos enteros y la fruta te dan energía para la mañana.",
+        "unhealthy": "Ay, no. A las diez ya no tienes energía."
       }
     },
     {
       "id": "ir-a-la-escuela",
       "time": "8:00 a. m.",
       "label": "Ir a la escuela",
-      "unit": "2/3",
+      "unit": "3",
+      "topic": "Ciclovía en acción",
       "scene": "street",
       "outfit": "school",
       "lighting": "bright",
-      "prompt": { "es": "La escuela está cerca y hace buen tiempo. ¿Cómo vas?", "en": "School is close and the weather is nice. How do you go?" },
+      "prompt": "La escuela está cerca y hace buen tiempo. ¿Cómo vas?",
       "options": [
-        { "es": "Voy en bicicleta con un amigo.", "en": "I ride my bike with a friend.", "healthy": true },
-        { "es": "Le pido a mi mamá que me lleve en coche, aunque está a cinco minutos.", "en": "I ask my mom to drive me, even though it's five minutes away.", "healthy": false },
-        { "es": "No voy. Me quedo en casa.", "en": "I don't go. I stay home.", "healthy": false }
+        {
+          "text": "Voy en bicicleta por la ciclovía con un amigo, con agua para hidratarme.",
+          "healthy": true
+        },
+        {
+          "text": "Le pido a mi mamá que me lleve en coche, aunque está a cinco minutos.",
+          "healthy": false
+        },
+        {
+          "text": "No voy. Me quedo en casa a navegar por internet.",
+          "healthy": false
+        }
       ],
       "feedback": {
-        "healthy": { "es": "¡Qué bien! El ejercicio en la mañana te despierta.", "en": "Nice! Morning exercise wakes you up." },
-        "unhealthy": { "es": "Hmm. Pierdes una oportunidad fácil para moverte.", "en": "Hmm. You miss an easy chance to move." }
+        "healthy": "¡Qué bien! Ejercitarse por la mañana te despierta.",
+        "unhealthy": "Hmm. Pierdes una oportunidad fácil para ejercitarte."
+      }
+    },
+    {
+      "id": "biblioteca",
+      "time": "9:00 a. m.",
+      "label": "La biblioteca",
+      "unit": "2",
+      "topic": "Fiabilidad de internet",
+      "scene": "library",
+      "outfit": "school",
+      "lighting": "bright",
+      "prompt": "Para tu proyecto necesitas una cifra sobre la obesidad. ¿Qué haces?",
+      "options": [
+        {
+          "text": "Verifico el dominio y la fecha de actualización, y cito la fuente.",
+          "healthy": true
+        },
+        {
+          "text": "Copio la primera cifra de un anuncio publicitario.",
+          "healthy": false
+        },
+        {
+          "text": "Descargo el proyecto de otro estudiante y lo entrego como mío.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Excelente! Un buen usuario verifica la fiabilidad antes de fiarse.",
+        "unhealthy": "Ay. Esa información no es fiable y tu proyecto pierde puntos."
       }
     },
     {
       "id": "en-clase",
       "time": "10:00 a. m.",
       "label": "En clase",
-      "unit": "2/3",
+      "unit": "1",
+      "topic": "¿Cómo somos?",
       "scene": "classroom",
       "outfit": "school",
       "lighting": "bright",
-      "prompt": { "es": "Mañana tienes un examen y tienes nervios. ¿Qué haces?", "en": "You have a test tomorrow and you're nervous. What do you do?" },
+      "prompt": "Mañana tienes un examen y tienes nervios. ¿Qué haces?",
       "options": [
-        { "es": "Estudio un poco cada día y le pido ayuda a la profesora.", "en": "I study a little each day and ask the teacher for help.", "healthy": true },
-        { "es": "Estudio toda la noche antes del examen.", "en": "I study all night before the test.", "healthy": false },
-        { "es": "No estudio y espero tener suerte.", "en": "I don't study and hope to get lucky.", "healthy": false }
+        {
+          "text": "Soy perseverante: estudio un poco cada día y aprovecho la ayuda de la profesora.",
+          "healthy": true
+        },
+        {
+          "text": "Estudio toda la noche con una bebida energética.",
+          "healthy": false
+        },
+        {
+          "text": "No estudio. Espero tener suerte.",
+          "healthy": false
+        }
       ],
       "feedback": {
-        "healthy": { "es": "¡Perfecto! Pedir ayuda baja el estrés.", "en": "Perfect! Asking for help lowers stress." },
-        "unhealthy": { "es": "Ay. El estrés sube y duermes mal.", "en": "Oof. Stress goes up and you sleep badly." }
+        "healthy": "¡Perfecto! Pedir ayuda a tiempo baja el estrés.",
+        "unhealthy": "Ay. El estrés sube y duermes mal."
       }
     },
     {
@@ -106,34 +188,82 @@
       "scene": "schoolyard",
       "outfit": "school",
       "lighting": "bright",
-      "prompt": { "es": "Tu amigo está triste y está solo. ¿Qué haces?", "en": "Your friend is sad and alone. What do you do?" },
+      "prompt": "Tu amigo está triste y está solo. ¿Qué haces?",
       "options": [
-        { "es": "Me siento con él y lo escucho.", "en": "I sit with him and listen.", "healthy": true },
-        { "es": "Me río de él con otros chicos.", "en": "I laugh at him with other kids.", "healthy": false },
-        { "es": "Lo ignoro y miro mi celular.", "en": "I ignore him and look at my phone.", "healthy": false }
+        {
+          "text": "Me siento con él y lo escucho con empatía.",
+          "healthy": true
+        },
+        {
+          "text": "Me río de él con otros chicos.",
+          "healthy": false
+        },
+        {
+          "text": "Lo ignoro y miro mi móvil.",
+          "healthy": false
+        }
       ],
       "feedback": {
-        "healthy": { "es": "¡Qué amable! Ayudar a otros también te hace feliz.", "en": "How kind! Helping others makes you happy too." },
-        "unhealthy": { "es": "Uf. Tu amigo se siente peor, y tú también.", "en": "Ugh. Your friend feels worse, and so do you." }
+        "healthy": "¡Qué bondad! Ayudar a otros también te hace feliz.",
+        "unhealthy": "Uf. Tu amigo se siente peor, y tú también."
       }
     },
     {
       "id": "almuerzo",
       "time": "12:30 p. m.",
       "label": "El almuerzo",
-      "unit": "2/3",
+      "unit": "3",
+      "topic": "Publicidad que engorda",
       "scene": "cafeteria",
       "outfit": "school",
       "lighting": "midday",
-      "prompt": { "es": "Es la hora del almuerzo. ¿Qué eliges?", "en": "It's lunchtime. What do you pick?" },
+      "prompt": "Es la hora del almuerzo. ¿Qué eliges?",
       "options": [
-        { "es": "Una ensalada con pollo y una manzana.", "en": "A salad with chicken and an apple.", "healthy": true },
-        { "es": "Papas fritas y una pizza entera.", "en": "Fries and a whole pizza.", "healthy": false },
-        { "es": "Solo caramelos.", "en": "Only candy.", "healthy": false }
+        {
+          "text": "Una ensalada con pollo y una manzana: una porción con variedad.",
+          "healthy": true
+        },
+        {
+          "text": "Papas fritas y una pizza entera, como en los comerciales.",
+          "healthy": false
+        },
+        {
+          "text": "Solo caramelos. Es comida chatarra, ¡pero me agrada!",
+          "healthy": false
+        }
       ],
       "feedback": {
-        "healthy": { "es": "¡Bien hecho! Tienes energía para toda la tarde.", "en": "Well done! You have energy for the whole afternoon." },
-        "unhealthy": { "es": "Ay, no. Después de tanta grasa te sientes sin energía.", "en": "Oh no. After all that grease you feel drained." }
+        "healthy": "¡Bien hecho! La variedad te da energía para toda la tarde.",
+        "unhealthy": "Ay, no. La comida chatarra te deja sin energía."
+      }
+    },
+    {
+      "id": "educacion-fisica",
+      "time": "1:30 p. m.",
+      "label": "Educación física",
+      "unit": "3",
+      "topic": "Actividad física",
+      "scene": "gym",
+      "outfit": "sport",
+      "lighting": "midday",
+      "prompt": "En educación física, el profesor forma equipos. ¿Qué haces?",
+      "options": [
+        {
+          "text": "Me uno a mi equipo, hago abdominales y animo a los demás.",
+          "healthy": true
+        },
+        {
+          "text": "Me siento en las gradas con el móvil y dejo de lado el ejercicio.",
+          "healthy": false
+        },
+        {
+          "text": "Levanto pesas muy pesadas sin estirar, solo para impresionar.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Gran trabajo en equipo! Estar en forma y animar a otros te da plenitud.",
+        "unhealthy": "¡Ay! Sin ejercicio o sin estirar, terminas cansado o lastimado."
       }
     },
     {
@@ -141,79 +271,174 @@
       "time": "3:30 p. m.",
       "label": "Tiempo libre",
       "unit": "1",
-      "topic": "El tiempo libre y las preferencias",
+      "topic": "El tiempo libre",
       "scene": "park",
       "outfit": "casual",
       "outfitOnHealthy": "sport",
       "lighting": "golden",
-      "prompt": { "es": "Tienes tiempo libre después de clases. ¿Qué prefieres hacer?", "en": "You have free time after school. What do you prefer to do?" },
+      "prompt": "Tienes tiempo libre después de clases. ¿Qué prefieres hacer?",
       "options": [
-        { "es": "Juego al fútbol en el parque con mis amigos.", "en": "I play soccer in the park with my friends.", "healthy": true },
-        { "es": "Paso cuatro horas en las redes sociales.", "en": "I spend four hours on social media.", "healthy": false },
-        { "es": "Duermo en el sofá toda la tarde.", "en": "I sleep on the couch all afternoon.", "healthy": false }
+        {
+          "text": "Juego al fútbol en el parque con mis amigos. ¡Lo paso bien!",
+          "healthy": true
+        },
+        {
+          "text": "Paso cuatro horas en casa navegando por internet.",
+          "healthy": false
+        },
+        {
+          "text": "Me aburro en el sofá toda la tarde.",
+          "healthy": false
+        }
       ],
       "feedback": {
-        "healthy": { "es": "¡Golazo! Moverte con amigos te pone de buen humor.", "en": "Goal! Moving with friends puts you in a good mood." },
-        "unhealthy": { "es": "Hmm. Las horas pasan y te sientes peor.", "en": "Hmm. The hours go by and you feel worse." }
+        "healthy": "¡Golazo! Moverte con amigos te pone de buen humor.",
+        "unhealthy": "Hmm. Las horas pasan y te sientes peor."
+      }
+    },
+    {
+      "id": "en-casa",
+      "time": "4:30 p. m.",
+      "label": "En casa",
+      "unit": "2",
+      "topic": "Protección en internet",
+      "scene": "living-room",
+      "outfit": "casual",
+      "lighting": "golden",
+      "prompt": "Un desconocido te hace una solicitud de amistad y te pide tu contraseña. ¿Qué haces?",
+      "options": [
+        {
+          "text": "Lo bloqueo y se lo cuento a mis padres.",
+          "healthy": true
+        },
+        {
+          "text": "Acepto su solicitud. ¡Quiero más seguidores!",
+          "healthy": false
+        },
+        {
+          "text": "Le doy mi contraseña porque dice que tiene un regalo.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Muy bien! Bloquear a un desconocido reduce el riesgo.",
+        "unhealthy": "¡Cuidado! Ahora un desconocido puede localizarte y usar tu cuenta."
       }
     },
     {
       "id": "voluntariado",
       "time": "5:00 p. m.",
       "label": "El voluntariado",
-      "unit": "1",
-      "topic": "El voluntariado",
+      "unit": "2",
+      "topic": "Campañas",
       "scene": "community",
       "outfit": "casual",
       "lighting": "late-afternoon",
-      "prompt": { "es": "Hay una limpieza del parque en tu comunidad. ¿Qué haces?", "en": "There's a park cleanup in your community. What do you do?" },
+      "prompt": "Una ONG lanza una campaña para limpiar el parque. ¿Qué haces?",
       "options": [
-        { "es": "Me ofrezco como voluntario y llevo a un amigo.", "en": "I volunteer and bring a friend.", "healthy": true },
-        { "es": "Digo que estoy ocupado, pero veo videos.", "en": "I say I'm busy, but I watch videos.", "healthy": false },
-        { "es": "No hago nada. Es problema de otros.", "en": "I do nothing. It's other people's problem.", "healthy": false }
+        {
+          "text": "Me inscribo, apoyo la campaña y llevo a un amigo.",
+          "healthy": true
+        },
+        {
+          "text": "Le doy «me gusta» a la etiqueta y sigo viendo videos.",
+          "healthy": false
+        },
+        {
+          "text": "No hago nada. Es problema de otros.",
+          "healthy": false
+        }
       ],
       "feedback": {
-        "healthy": { "es": "¡Increíble! Ayudar a tu comunidad te da propósito.", "en": "Amazing! Helping your community gives you purpose." },
-        "unhealthy": { "es": "Ay. Te pierdes algo bonito con tu comunidad.", "en": "Oof. You miss something nice with your community." }
+        "healthy": "¡Increíble! Aportar a tu entorno te da propósito.",
+        "unhealthy": "Ay. Pierdes la oportunidad de llevar a cabo algo bonito."
+      }
+    },
+    {
+      "id": "mercado",
+      "time": "6:00 p. m.",
+      "label": "El mercado",
+      "unit": "3",
+      "topic": "Frutas y más",
+      "scene": "market",
+      "outfit": "casual",
+      "lighting": "late-afternoon",
+      "prompt": "Vas al mercado con tu familia a comprar las onces de mañana. ¿Qué eliges?",
+      "options": [
+        {
+          "text": "Frutas de la cosecha: guanábana, maracuyá y mango.",
+          "healthy": true
+        },
+        {
+          "text": "Bolsas de papitas y galletas ultraprocesadas.",
+          "healthy": false
+        },
+        {
+          "text": "Un refresco gigante para endulzar el día.",
+          "healthy": false
+        }
+      ],
+      "feedback": {
+        "healthy": "¡Qué rico! La fruta es la merienda más saludable.",
+        "unhealthy": "Hmm. Tanta azúcar y sal aumentan el riesgo de sobrepeso."
       }
     },
     {
       "id": "cena",
       "time": "7:00 p. m.",
       "label": "La cena",
-      "unit": "2/3",
+      "unit": "3",
+      "topic": "Etiqueta en las comidas",
       "scene": "dining",
       "outfit": "casual",
       "lighting": "evening",
-      "prompt": { "es": "Es la hora de la cena. ¿Qué haces?", "en": "It's dinnertime. What do you do?" },
+      "prompt": "La cena está servida. ¿Qué haces?",
       "options": [
-        { "es": "Ceno con mi familia y hablamos de nuestro día.", "en": "I eat dinner with my family and we talk about our day.", "healthy": true },
-        { "es": "Ceno solo en mi cuarto con el celular.", "en": "I eat alone in my room with my phone.", "healthy": false },
-        { "es": "No ceno porque estoy jugando videojuegos.", "en": "I don't eat dinner because I'm playing video games.", "healthy": false }
+        {
+          "text": "Digo «¡Buen provecho!», mastico con calma y hablo de mi día.",
+          "healthy": true
+        },
+        {
+          "text": "Contesto mensajes en el móvil durante toda la cena.",
+          "healthy": false
+        },
+        {
+          "text": "Me llevo el plato al sofá para jugar videojuegos.",
+          "healthy": false
+        }
       ],
       "feedback": {
-        "healthy": { "es": "¡Qué lindo! Hablar con tu familia te hace sentir bien.", "en": "How nice! Talking with your family makes you feel good." },
-        "unhealthy": { "es": "Hmm. Te sientes más solo esta noche.", "en": "Hmm. You feel lonelier tonight." }
+        "healthy": "¡Qué buenos modales! Hablar con tu familia te hace sentir bien.",
+        "unhealthy": "Hmm. Es descortés, y te sientes más solo esta noche."
       }
     },
     {
       "id": "a-dormir",
       "time": "10:00 p. m.",
       "label": "A dormir",
-      "unit": "1",
-      "topic": "Los gustos musicales",
+      "unit": "2",
+      "topic": "Redes sociales",
       "scene": "bedroom-night",
       "outfit": "pajamas",
       "lighting": "night",
-      "prompt": { "es": "Mañana tienes clase y tienes sueño. ¿Qué haces?", "en": "You have school tomorrow and you're sleepy. What do you do?" },
+      "prompt": "Mañana tienes clase y tienes sueño. ¿Qué haces?",
       "options": [
-        { "es": "Escucho música tranquila, apago el celular y me acuesto.", "en": "I listen to calm music, turn off my phone, and go to bed.", "healthy": true },
-        { "es": "Veo series hasta las dos de la mañana.", "en": "I watch shows until two in the morning.", "healthy": false },
-        { "es": "Tomo un café y juego videojuegos.", "en": "I drink coffee and play video games.", "healthy": false }
+        {
+          "text": "Me desconecto: apago el móvil, escucho música suave y pienso con gratitud en mi día.",
+          "healthy": true
+        },
+        {
+          "text": "Veo series en el móvil hasta las dos de la mañana.",
+          "healthy": false
+        },
+        {
+          "text": "Tomo un tinto y juego videojuegos.",
+          "healthy": false
+        }
       ],
       "feedback": {
-        "healthy": { "es": "¡Dulces sueños! Dormir bien es la base de un día feliz.", "en": "Sweet dreams! Good sleep is the base of a happy day." },
-        "unhealthy": { "es": "Ay, no. Mañana vas a estar muy cansado.", "en": "Oh no. Tomorrow you'll be really tired." }
+        "healthy": "¡Dulces sueños! El descanso es un relajante natural.",
+        "unhealthy": "Ay, no. Mañana vas a estar muy cansado."
       }
     }
   ]

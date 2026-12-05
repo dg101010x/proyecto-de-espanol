@@ -10,6 +10,10 @@ import { park } from './park.svg';
 import { community } from './community.svg';
 import { dining } from './dining.svg';
 import { bedroomNight } from './bedroom-night.svg';
+import { library } from './library.svg';
+import { gym } from './gym.svg';
+import { livingRoom } from './living-room.svg';
+import { market } from './market.svg';
 
 export const SCENES: Record<string, SceneRender> = {
   bedroom,
@@ -23,6 +27,10 @@ export const SCENES: Record<string, SceneRender> = {
   community,
   dining,
   'bedroom-night': bedroomNight,
+  library,
+  gym,
+  'living-room': livingRoom,
+  market,
 };
 
 export type { SceneCtx, SceneRender } from './kit';

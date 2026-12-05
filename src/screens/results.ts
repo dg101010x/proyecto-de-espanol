@@ -3,7 +3,6 @@ import { applySkin } from '../camera/fallback';
 import { avatarSvg } from '../avatar/Avatar';
 import { healthyCount, resetDay, scoreBand, setFace } from '../state';
 import { dayArc } from '../ui/dayArc';
-import { helpToggle } from '../ui/helpToggle';
 
 export function mountResults(app: App): () => void {
   const { content, state } = app;
@@ -25,7 +24,7 @@ export function mountResults(app: App): () => void {
         <span class="recap-time">${esc(stop.time)}</span>
         <span class="recap-label">${esc(stop.label)}</span>
         <span class="recap-unit">${esc(unitLabel(stop.unit))}</span>
-        ${chosen ? `<span class="recap-choice"><span class="es">${esc(chosen.es)}</span><span class="en" lang="en">${esc(chosen.en)}</span></span>` : ''}
+        ${chosen ? `<span class="recap-choice"><span class="es">${esc(chosen.text)}</span></span>` : ''}
       </li>`;
     })
     .join('');
@@ -36,8 +35,8 @@ export function mountResults(app: App): () => void {
           const best = stop.options.find((o) => o.healthy)!;
           return `<li>
             <span class="remember-where">${esc(stop.time)} · ${esc(stop.label)}</span>
-            <span class="remember-q"><span class="es">${esc(stop.prompt.es)}</span><span class="en" lang="en">${esc(stop.prompt.en)}</span></span>
-            <span class="remember-a">${ICONS.check}<span><span class="es">${esc(best.es)}</span><span class="en" lang="en">${esc(best.en)}</span></span></span>
+            <span class="remember-q"><span class="es">${esc(stop.prompt)}</span></span>
+            <span class="remember-a">${ICONS.check}<span><span class="es">${esc(best.text)}</span></span></span>
           </li>`;
         })
         .join('')}</ul>`
@@ -78,8 +77,6 @@ export function mountResults(app: App): () => void {
         </section>
       </div>
     </div>`;
-
-  el.querySelector('.results-top')!.append(helpToggle(app));
 
   const again = h(
     'button',

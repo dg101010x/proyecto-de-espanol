@@ -27,8 +27,7 @@ export function createChoices(stop: Stop, order: number[], onPick: (displayPos: 
       },
       `<span class="choice-key" aria-hidden="true">${LETTERS[pos]}</span>
        <span class="choice-text">
-         <span class="es">${esc(opt.es)}</span>
-         <span class="en" lang="en">${esc(opt.en)}</span>
+         <span class="es">${esc(opt.text)}</span>
        </span>
        <span class="choice-mark" aria-hidden="true"></span>
        <span class="choice-tag"></span>`,

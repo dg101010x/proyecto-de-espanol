@@ -1,6 +1,6 @@
 # Un Día Feliz
 
-A browser game for our Spanish III presentation (Units 1, 2 and 3). Each student takes a photo of their face, then lives one school day in first person and makes 11 decisions in Spanish. Healthy choices raise the **Felicidad** meter. The full spec is in [`docs/Un-Dia-Feliz-PRD.md`](docs/Un-Dia-Feliz-PRD.md).
+A browser game for our Spanish III presentation (Units 1, 2 and 3). Each student takes a photo of their face, then lives one school day in first person and makes 15 decisions. Each question uses vocabulary from Units 1–3 (`Vocabulario_Unidades_1-3.pdf`), and the whole game is in Spanish, with no English help. Healthy choices raise the **Felicidad** meter. The full spec is in [`docs/Un-Dia-Feliz-PRD.md`](docs/Un-Dia-Feliz-PRD.md).
 
 - **Privacy:** the photo exists only in the tab's memory (a canvas and a `blob:` URL). Nothing is uploaded or saved: no localStorage, cookies, analytics or server. The only outside requests are for Google Fonts. On Vercel, a Content-Security-Policy enforces this.
 - **No dead ends:** if the camera is blocked or missing, students can upload a photo or choose **Jugar sin foto**.
@@ -38,13 +38,14 @@ All Spanish content lives in [`src/content/stops.json`](src/content/stops.json).
 Rules (checked when the game starts and when it builds, so a broken edit can't be deployed):
 
 - each stop has exactly 3 options, and exactly one has `"healthy": true`
-- every text has both `"es"` and `"en"`
-- `scene` is one of: `bedroom`, `bathroom`, `kitchen`, `street`, `classroom`, `schoolyard`, `cafeteria`, `park`, `community`, `dining`, `bedroom-night`
+- `prompt`, each option's `text`, and both `feedback` lines are plain Spanish strings
+- `scene` is one of: `bedroom`, `bathroom`, `kitchen`, `street`, `classroom`, `schoolyard`, `cafeteria`, `park`, `community`, `dining`, `bedroom-night`, `library`, `gym`, `living-room`, `market`
 - `outfit` (and the optional `outfitOnHealthy`) is one of `pajamas | casual | school | sport`
 - `lighting` is one of `dawn | morning | bright | midday | golden | late-afternoon | evening | night`
-- `unit` is shown to players as "Unidad …" and in the end-of-day recap
+- `unit` (`"1"`, `"2"` or `"3"`) is shown to players as "Unidad …" and in the end-of-day recap
+- the healthy option is listed first in the file; the game shuffles the order on screen
 
-Stops tagged `"unit": "2/3"` still use the draft content from the PRD. Replace it with the real Unit 2 and 3 vocabulary (PRD open question 1). Have the teacher or a fluent speaker check every line before presentation day.
+Each scene's clickable props match the option order, so if you rewrite an option, keep its meaning (for example, option 0 in `desayuno` is the oatmeal bowl in the kitchen scene). Have the teacher or a fluent speaker check every line before presentation day.
 
 ## Test
 
@@ -58,11 +59,11 @@ npm test
 
 The suite builds the site, serves it, and runs:
 
-1. A full playthrough with Chrome's fake camera: retake, mirror reveal, English help, scoring, results, play again, and a check that no requests leave the site except Google Fonts and that the old photo URL is revoked.
+1. A full playthrough with Chrome's fake camera: retake, mirror reveal, no English anywhere, scoring, results, play again, and a check that no requests leave the site except Google Fonts and that the old photo URL is revoked.
 2. Camera denied → **Jugar sin foto** → the whole day.
 3. No camera → **Subir una foto**.
 4. Keyboard only at 1024×600 (Enter, 1/2/3), with no page scroll.
-5. All 11 scenes have 4 layers and enough drawn detail.
+5. All 15 stops have their own scene, each with 4 layers and enough drawn detail.
 
 ## Deploy to Vercel
 
@@ -90,6 +91,6 @@ Vite and TypeScript, plain DOM and inline SVG, with no framework and no backend.
 | `src/screens/` | Start, permission, capture, confirm, intro, stop, results |
 | `src/camera/` | `getUserMedia`, 3-2-1 countdown, circle crop, upload fallback |
 | `src/avatar/Avatar.ts` | Face-on-body SVG: 4 outfits, 3 moods |
-| `src/scenes/*.svg.ts` | 11 first-person scenes, each split into `back` / `mid` / `props` / `fore` layers |
-| `src/ui/` | HUD, choices, feedback, help toggle, day arc, read-aloud |
+| `src/scenes/*.svg.ts` | 15 first-person scenes, each split into `back` / `mid` / `props` / `fore` layers |
+| `src/ui/` | HUD, choices, feedback, day arc, read-aloud |
 | `src/content/` | `stops.json`, its types, and the validator |

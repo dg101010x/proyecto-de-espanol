@@ -58,7 +58,7 @@ export function mountStop(app: App): () => void {
   const choicesSlot = body.querySelector<HTMLElement>('.choices-slot')!;
   const feedbackSlot = body.querySelector<HTMLElement>('.feedback-slot')!;
   const panel = body.querySelector<HTMLElement>('.panel')!;
-  body.querySelector('.prompt-row')!.append(speakButton(() => content.stops[state.stopIndex].prompt.es));
+  body.querySelector('.prompt-row')!.append(speakButton(() => content.stops[state.stopIndex].prompt));
 
   function avatar(outfit: Outfit, mood: Mood, label?: string) {
     return avatarSvg({ faceUrl: state.faceUrl, outfit, mood, label });
@@ -85,13 +85,13 @@ export function mountStop(app: App): () => void {
     hud.update(i);
 
     eyebrow.innerHTML = `<span class="unit-tag">${esc(unitLabel(stop.unit))}</span><span>${esc(stop.label)}</span>`;
-    prompt.innerHTML = `<span class="es">${esc(stop.prompt.es)}</span><span class="en" lang="en">${esc(stop.prompt.en)}</span>`;
+    prompt.innerHTML = `<span class="es">${esc(stop.prompt)}</span>`;
     choices = createChoices(stop, state.shuffledOrders[i], pick);
     choicesSlot.replaceChildren(choices.el);
     feedbackSlot.replaceChildren();
     panel.scrollTop = 0;
     bindHotspots(i);
-    app.announce(`${stop.time}. Pregunta ${i + 1} de ${total}. ${stop.prompt.es}`);
+    app.announce(`${stop.time}. Pregunta ${i + 1} de ${total}. ${stop.prompt}`);
   }
 
   /** P1-1: props in the scene double as answers. */
@@ -147,7 +147,7 @@ export function mountStop(app: App): () => void {
     const fb = createFeedback(stop, answer.healthy, delta, isLast, next);
     feedbackSlot.replaceChildren(fb.el);
     const text = answer.healthy ? stop.feedback.healthy : stop.feedback.unhealthy;
-    app.announce(`${answer.healthy ? 'Decisión saludable' : 'Decisión poco saludable'}. ${text.es} Felicidad ${state.happiness} por ciento.`);
+    app.announce(`${answer.healthy ? 'Decisión saludable' : 'Decisión poco saludable'}. ${text} Felicidad ${state.happiness} por ciento.`);
     fb.next.focus({ preventScroll: true });
     fb.el.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
   }

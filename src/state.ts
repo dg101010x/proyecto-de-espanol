@@ -18,7 +18,6 @@ export interface GameState {
   stopIndex: number;
   answers: (Answer | null)[];
   happiness: number;
-  helpOn: boolean;
   /** shuffledOrders[stop][displayPosition] = original option index */
   shuffledOrders: number[][];
 }
@@ -39,12 +38,11 @@ export function createState(content: Content): GameState {
     stopIndex: 0,
     answers: content.stops.map(() => null),
     happiness: content.meta.startHappiness,
-    helpOn: false,
     shuffledOrders: content.stops.map((s) => shuffle(s.options.map((_, i) => i))),
   };
 }
 
-/** Resets the day (keeps the photo and the help setting) and reshuffles every stop's options. */
+/** Resets the day (keeps the photo) and reshuffles every stop's options. */
 export function resetDay(state: GameState, content: Content): void {
   state.stopIndex = 0;
   state.answers = content.stops.map(() => null);
