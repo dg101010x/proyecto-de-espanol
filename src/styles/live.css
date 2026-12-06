@@ -72,6 +72,38 @@
   align-items: center;
 }
 
+/* Teacher login (/profesor) */
+.screen-teacher {
+  align-content: center;
+  gap: 16px;
+}
+.teacher-change {
+  padding-block: 14px;
+}
+.teacher-change summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.teacher-change summary:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.teacher-change-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+  justify-items: start;
+}
+.teacher-change-form .field {
+  width: 100%;
+}
+.form-error.is-ok {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
 /* Lobby (student) */
 .screen-lobby {
   display: grid;

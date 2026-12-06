@@ -9,11 +9,18 @@ test.afterEach(async () => {
   await browser?.close();
 });
 
+/** The teacher signs in at /profesor (mock password: prueba). */
+async function teacherLogin(page: Page, query = '', password = 'prueba') {
+  await page.goto(`/profesor?live=mock${query}`);
+  await expect(page.getByTestId('host')).toHaveCount(0);
+  await page.getByTestId('teacher-pw').fill(password);
+  await page.getByTestId('teacher-go').click();
+}
+
 async function hostGame(ctx: BrowserContext): Promise<{ host: Page; code: string }> {
   const host = await ctx.newPage();
   host.on('dialog', (d) => d.accept());
-  await host.goto('/?live=mock');
-  await host.getByTestId('host').click();
+  await teacherLogin(host);
   const codeText = await host.getByTestId('host-code').textContent({ timeout: 10_000 });
   const code = codeText!.replace(/\D/g, '');
   expect(code).toMatch(/^\d{6}$/);
@@ -156,8 +163,7 @@ test('the time limit ends the game for everyone', async () => {
   browser = await chromium.launch();
   const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 1280, height: 720 } });
   const host = await ctx.newPage();
-  await host.goto('/?live=mock&mockdur=6');
-  await host.getByTestId('host').click();
+  await teacherLogin(host, '&mockdur=6');
   const code = (await host.getByTestId('host-code').textContent())!.replace(/\D/g, '');
   const p = await joinGame(ctx, code, 'Mía');
   await host.getByTestId('host-start').click();
@@ -166,4 +172,53 @@ test('the time limit ends the game for everyone', async () => {
   // Nobody presses anything: at the buzzer, both screens switch to the podium.
   await expect(host.getByTestId('host-winner')).toHaveText('¡Ganó Mía!', { timeout: 12_000 });
   await expect(p.getByTestId('podium-title')).toHaveText('¡Ganó Mía!', { timeout: 12_000 });
+});
+
+test('only the teacher can host: /profesor needs the password', async () => {
+  browser = await chromium.launch();
+  const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 1024, height: 600 } });
+  const p = await ctx.newPage();
+
+  // Students never see a way to host.
+  await p.goto('/?live=mock');
+  await expect(p.getByTestId('join')).toBeVisible();
+  await expect(p.getByText('Crear juego en vivo')).toHaveCount(0);
+
+  // A wrong password is refused, in Spanish.
+  await teacherLogin(p, '', 'adivina');
+  await expect(p.getByTestId('teacher-error')).toHaveText('Contraseña incorrecta.');
+  await expect(p.getByTestId('host-code')).toHaveCount(0);
+
+  // The right one opens the host screen, and the lobby tells students to use the home page.
+  await p.getByTestId('teacher-pw').fill('prueba');
+  await p.getByTestId('teacher-go').click();
+  await expect(p.getByTestId('host-code')).toHaveText(/^\d{3} \d{3}$/);
+  await expect(p.locator('.host-url')).not.toContainText('profesor');
+
+  // Reloading forgets the password: back to the login.
+  p.on('dialog', (d) => d.accept());
+  await p.reload();
+  await expect(p.getByTestId('teacher-pw')).toBeVisible();
+});
+
+test('the teacher can change the password', async () => {
+  browser = await chromium.launch();
+  const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 1280, height: 720 } });
+  const p = await ctx.newPage();
+  await p.goto('/profesor?live=mock');
+  await p.getByTestId('teacher-change').click();
+  await p.getByTestId('pw-old').fill('prueba');
+  await p.getByTestId('pw-new').fill('abc');
+  await p.getByTestId('pw-again').fill('abc');
+  await p.getByTestId('pw-save').click();
+  await expect(p.getByTestId('pw-msg')).toHaveText(/al menos 6/);
+  await p.getByTestId('pw-new').fill('mango123');
+  await p.getByTestId('pw-again').fill('mango123');
+  await p.getByTestId('pw-save').click();
+  await expect(p.getByTestId('pw-msg')).toHaveText(/Listo/);
+
+  await teacherLogin(p, '', 'prueba');
+  await expect(p.getByTestId('teacher-error')).toHaveText('Contraseña incorrecta.');
+  await teacherLogin(p, '', 'mango123');
+  await expect(p.getByTestId('host-code')).toBeVisible();
 });

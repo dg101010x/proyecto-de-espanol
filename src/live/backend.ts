@@ -67,7 +67,11 @@ export interface Watchers {
 export interface Backend {
   /** Server clock minus local clock, in ms (updated by every call that returns `now`). */
   offset: number;
-  createGame(durationS: number): Promise<{ code: string; token: string }>;
+  /** Needs the teacher password (checked on the server). */
+  createGame(durationS: number, password: string): Promise<{ code: string; token: string }>;
+  /** true when the teacher password is right. */
+  checkTeacher(password: string): Promise<boolean>;
+  setTeacherPassword(oldPassword: string, newPassword: string): Promise<void>;
   setDuration(code: string, token: string, durationS: number): Promise<void>;
   startGame(code: string, token: string): Promise<void>;
   endGame(code: string, token: string): Promise<void>;
@@ -88,6 +92,8 @@ export const ERRORS: Record<string, string> = {
   not_player: 'No encontramos tu jugador. Vuelve a entrar con el código.',
   out_of_order: 'Tu respuesta llegó fuera de orden.',
   no_chest: 'Ese cofre ya está abierto.',
+  bad_password: 'Contraseña incorrecta.',
+  weak_password: 'La nueva contraseña necesita al menos 6 caracteres.',
   network: 'No hay conexión. Revisa el internet e inténtalo otra vez.',
 };
 

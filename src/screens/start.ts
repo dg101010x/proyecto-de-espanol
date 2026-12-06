@@ -1,4 +1,4 @@
-import { ICONS, h, type App } from '../app';
+import { ICONS, SOLO_ONLY, h, type App } from '../app';
 import { leaveLive } from '../live/player';
 import { avatarSvg } from '../avatar/Avatar';
 import { dayArc } from '../ui/dayArc';
@@ -18,9 +18,13 @@ export function mountStart(app: App): () => void {
       <p class="tagline">Tu cara. Tu día. Tus decisiones.</p>
       <p class="lede">Vas a vivir un día de escuela con tus propios ojos. En ${count} momentos del día, elige qué haces. Las decisiones saludables suben tu felicidad.</p>
       <div class="start-actions"></div>
-      <div class="start-live">
+      ${
+        SOLO_ONLY
+          ? ''
+          : `<div class="start-live">
         <span class="start-live-label">Modo en vivo</span>
-      </div>
+      </div>`
+      }
       <p class="privacy">${ICONS.lock}<span>Tu foto se queda en tu Chromebook. No se envía a ningún lado.</span></p>
     </div>
     <figure class="start-hero" aria-hidden="true">
@@ -36,19 +40,16 @@ export function mountStart(app: App): () => void {
   start.addEventListener('click', () => app.go('permission'));
   el.querySelector('.start-actions')!.append(start);
 
-  const join = h(
-    'button',
-    { type: 'button', class: 'btn btn-secondary', 'data-testid': 'join' },
-    `<span>Unirse con código</span>`,
-  );
-  join.addEventListener('click', () => app.go('join'));
-  const host = h(
-    'button',
-    { type: 'button', class: 'btn btn-ghost', 'data-testid': 'host' },
-    'Crear juego en vivo (profesor)',
-  );
-  host.addEventListener('click', () => app.go('host'));
-  el.querySelector('.start-live')!.append(join, host);
+  // Students join with a code; the teacher hosts from /profesor (not linked here).
+  if (!SOLO_ONLY) {
+    const join = h(
+      'button',
+      { type: 'button', class: 'btn btn-secondary', 'data-testid': 'join' },
+      `<span>Unirse con código</span>`,
+    );
+    join.addEventListener('click', () => app.go('join'));
+    el.querySelector('.start-live')!.append(join);
+  }
 
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Enter' && document.activeElement === app.root) {

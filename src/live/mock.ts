@@ -3,6 +3,7 @@
 // tabs with BroadcastChannel. Test hooks (URL params, mock only):
 //   mockchest=<card>  every healthy answer opens a chest of that card
 //   mockdur=<seconds> allow games shorter than a minute
+// The mock teacher password starts as `prueba` (changeable, like the real one).
 import type {
   Backend,
   CardKind,
@@ -21,9 +22,11 @@ interface Store {
   priv: Record<string, { token: string; total: number; power_stops: number[]; pending_chest: CardKind[] | null }>;
   events: (LiveEvent & { game_code: string })[];
   seq: number;
+  teacher?: string;
 }
 
 const KEY = 'udf-live-mock';
+const MOCK_PASSWORD = 'prueba';
 const empty = (): Store => ({ games: {}, hosts: {}, players: {}, priv: {}, events: [], seq: 0 });
 const read = (): Store => {
   try {
@@ -80,8 +83,9 @@ export function createMockBackend(): Backend {
 
   return {
     offset: 0,
-    createGame: (d) =>
+    createGame: (d, pw) =>
       tx((s) => {
+        if (pw !== (s.teacher ?? MOCK_PASSWORD)) fail('bad_password');
         let code: string;
         do code = String(100000 + Math.floor(Math.random() * 900000));
         while (s.games[code]);
@@ -89,6 +93,13 @@ export function createMockBackend(): Backend {
         const token = uuid();
         s.hosts[code] = token;
         return { code, token };
+      }),
+    checkTeacher: (pw) => Promise.resolve(pw === (read().teacher ?? MOCK_PASSWORD)),
+    setTeacherPassword: (oldPw, newPw) =>
+      tx((s) => {
+        if (oldPw !== (s.teacher ?? MOCK_PASSWORD)) fail('bad_password');
+        if (newPw.length < 6) fail('weak_password');
+        s.teacher = newPw;
       }),
     setDuration: (code, token, d) =>
       tx((s) => {

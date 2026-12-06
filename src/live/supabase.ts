@@ -17,7 +17,11 @@ export function createSupabaseBackend(): Backend {
 
   const api: Backend = {
     offset: 0,
-    createGame: (d) => rpc('create_game', { p_duration_s: d }),
+    createGame: (d, pw) => rpc('create_game', { p_duration_s: d, p_password: pw }),
+    checkTeacher: (pw) => rpc<boolean>('check_teacher', { p_password: pw }),
+    setTeacherPassword: async (oldPw, newPw) => {
+      await rpc('set_teacher_password', { p_old: oldPw, p_new: newPw });
+    },
     setDuration: (code, token, d) => rpc('set_duration', { p_code: code, p_token: token, p_duration_s: d }),
     startGame: (code, token) => rpc('start_game', { p_code: code, p_token: token }),
     endGame: (code, token) => rpc('end_game', { p_code: code, p_token: token }),

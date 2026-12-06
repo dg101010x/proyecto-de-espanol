@@ -2,7 +2,7 @@
 
 Like Blooket's Gold Quest. The teacher hosts, students play on their own devices at their own pace.
 
-1. The teacher opens **Crear juego en vivo (profesor)** on the projector, picks a time limit (5, 8 or 10 minutes, default 8) and gets a **6-digit code**.
+1. The teacher opens **`/profesor`** on the projector (for example `https://<your-site>.vercel.app/profesor`) and types the teacher password. Then they pick a time limit (5, 8 or 10 minutes, default 8) and get a **6-digit code**. Students never see a way to host: the start screen only has **Unirse con código**.
 2. Students choose **Unirse con código**, type the code and a nickname, take their selfie (optional), and wait in the lobby.
 3. The teacher presses **Empezar**. Everyone plays the same 15 questions at their own pace, with **20 seconds per question**. If time runs out, the question counts as unanswered.
 4. **Points:** a healthy answer earns 500–1000 points (faster answers earn more). Unhealthy answers and timeouts earn 0.
@@ -28,6 +28,24 @@ Solo mode is unchanged.
 - Realtime updates come from Supabase Realtime.
 - The Supabase URL and publishable key live in `src/live/config.ts`. That key is meant to be public.
 
+### Teacher password
+
+- Only someone with the teacher password can create a live game. The server checks it, and the database stores only a bcrypt hash.
+- **Change it** on `/profesor` → **Cambiar contraseña**.
+- **Forgot it?** Reset it in the Supabase dashboard → SQL editor:
+
+  ```sql
+  update public.teacher_settings
+     set password_hash = extensions.crypt('new-password-here', extensions.gen_salt('bf')), updated_at = now()
+   where id = 1;
+  ```
+
+- The password is kept only in the open tab's memory. Reloading `/profesor` asks for it again.
+
+### Solo-only site
+
+A second Vercel project builds the same repo with the environment variable `VITE_APP_MODE=solo`. That site is the original solo game: no live buttons, and `/profesor` and `?codigo=` just open the solo game. It never contacts Supabase.
+
 ### Privacy in live mode
 
 - Only the **nickname, answers and scores** are sent. **Photos never leave the device.**
@@ -36,4 +54,5 @@ Solo mode is unchanged.
 
 ### Testing live mode
 
-- `?live=mock` runs live mode with an in-browser fake server (no network). The Playwright tests in `tests/live.spec.ts` use it.
+- `?live=mock` runs live mode with an in-browser fake server (no network). The Playwright tests in `tests/live.spec.ts` use it. The mock teacher password is `prueba`.
+- `tests/solo-site.spec.ts` builds the solo-only site (`VITE_APP_MODE=solo`) and checks it has no live mode.
