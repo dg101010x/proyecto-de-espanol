@@ -1,6 +1,7 @@
 import { ICONS, esc, h, type App } from '../app';
 import { avatarSvg } from '../avatar/Avatar';
-import { sortPlayers, type LivePlayer } from '../live/backend';
+import { mountPodiumShow } from '../ui/podium';
+import { sortPlayers } from '../live/backend';
 import { leaveLive } from '../live/player';
 import { resetDay } from '../state';
 import { fmtCode } from './join';
@@ -11,29 +12,6 @@ export const fmtClock = (ms: number) => {
 };
 
 export const pts = (n: number) => n.toLocaleString('es');
-
-/** Top-3 podium plus the rest of the ranking. `meId` highlights one row. */
-export function podiumHtml(players: LivePlayer[], meId?: string): string {
-  const ranked = sortPlayers(players);
-  const [first, second, third] = ranked;
-  const step = (p: LivePlayer | undefined, place: number) =>
-    p
-      ? `<li class="podium-step place-${place}${p.id === meId ? ' is-me' : ''}" data-testid="podium-${place}">
-          <span class="podium-name">${esc(p.nickname)}</span>
-          <span class="podium-pts">${pts(p.score)}</span>
-          <span class="podium-block"><span>${place}</span></span>
-        </li>`
-      : `<li class="podium-step place-${place} is-empty"><span class="podium-block"><span>${place}</span></span></li>`;
-  const rest = ranked
-    .slice(3)
-    .map(
-      (p, i) =>
-        `<li class="${p.id === meId ? 'is-me' : ''}"><span class="rank">${i + 4}</span><span class="name">${esc(p.nickname)}</span><span class="pts">${pts(p.score)}</span></li>`,
-    )
-    .join('');
-  return `<ol class="podium" aria-label="Podio">${step(second, 2)}${step(first, 1)}${step(third, 3)}</ol>
-    ${rest ? `<ol class="rank-rest" start="4">${rest}</ol>` : ''}`;
-}
 
 /** Student waiting for the teacher to press Empezar. */
 export function mountLobby(app: App): () => void {
@@ -102,30 +80,32 @@ export function mountWait(app: App): () => void {
   };
 }
 
-/** End of a live game, on a student's device. */
+/** End of a live game, on a student's device: the same podium show as the projector. */
 export function mountPodium(app: App): () => void {
   const s = app.state.live!;
   const el = h('section', { class: 'screen screen-podium', 'aria-labelledby': 'podium-title' });
   el.innerHTML = `
     <div class="podium-wrap">
       <p class="eyebrow">¡Se acabó el tiempo!</p>
-      <h2 id="podium-title" tabindex="-1" data-testid="podium-title"></h2>
+      <h2 id="podium-title" tabindex="-1" data-testid="podium-title">¿Quién ganó?</h2>
       <div class="podium-board"></div>
-      <p class="podium-me" data-testid="podium-me"></p>
-      <div class="podium-actions"></div>
+      <p class="podium-me" data-testid="podium-me" hidden></p>
+      <div class="podium-actions" hidden></div>
     </div>`;
   const title = el.querySelector<HTMLElement>('#podium-title')!;
   const board = el.querySelector<HTMLElement>('.podium-board')!;
   const mine = el.querySelector<HTMLElement>('.podium-me')!;
-  const render = () => {
-    const ranked = sortPlayers(s.players);
-    const place = ranked.findIndex((p) => p.id === s.id) + 1;
+  const actions = el.querySelector<HTMLElement>('.podium-actions')!;
+  let alive = true;
+  let show: ReturnType<typeof mountPodiumShow> | null = null;
+
+  const myLine = () => {
+    const place = sortPlayers(s.players).findIndex((p) => p.id === s.id) + 1;
     const score = pts(s.me()?.score ?? 0);
-    title.textContent = ranked[0] ? `¡Ganó ${ranked[0].nickname}!` : 'Fin del juego';
-    board.innerHTML = podiumHtml(s.players, s.id);
     mine.textContent =
       place === 1 ? `¡Felicidades! Ganaste con ${score} puntos.` : `Quedaste en el puesto ${place} con ${score} puntos.`;
   };
+
   const back = h(
     'button',
     { type: 'button', class: 'btn btn-primary btn-xl', 'data-testid': 'podium-home' },
@@ -135,10 +115,35 @@ export function mountPodium(app: App): () => void {
     leaveLive(app);
     app.go('start');
   });
-  el.querySelector('.podium-actions')!.append(back);
+  actions.append(back);
   app.root.append(el);
-  render();
+
+  void s.backend
+    .getFaces(s.code)
+    .catch(() => ({}))
+    .then((faces) => {
+      if (!alive) return;
+      show = mountPodiumShow(board, {
+        players: s.players,
+        faces,
+        meId: s.id,
+        myFace: app.state.faceUrl,
+        onReveal: (w) => {
+          title.textContent = w ? `¡Ganó ${w.nickname}!` : 'Fin del juego';
+          myLine();
+        },
+        onDone: () => {
+          mine.hidden = false;
+          actions.hidden = false;
+        },
+      });
+    });
+
   // Scores can settle for a moment after the buzzer (a last steal).
-  const off = s.onChange(render);
-  return off;
+  const off = s.onChange(() => show?.update(s.players));
+  return () => {
+    alive = false;
+    off();
+    show?.destroy();
+  };
 }

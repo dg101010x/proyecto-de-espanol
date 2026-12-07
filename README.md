@@ -17,7 +17,8 @@ Like Blooket's Gold Quest. The teacher hosts, students play on their own devices
    | ¡Reloj rápido! | They get only 10 s on their next question |
    | +500 / ×2 / Escudo | Bonus points, double points on your next correct answer, or a shield that blocks the next sabotage |
 
-6. The projector shows a live leaderboard and a sabotage feed. When the time limit ends (or the teacher presses **Terminar**), every screen shows the top-3 podium and the winner.
+6. The projector shows a live leaderboard and a sabotage feed. When the time limit ends (or the teacher presses **Terminar**), every screen plays the **podium show**: a drumroll, 3rd place rises, then 2nd, the screen dims for a second drumroll, and 1st place appears in a spotlight with a fanfare and confetti. Each of the top 3 is a cartoon body with the player's face photo, and they dance until the teacher starts a new game.
+7. **Drama:** opening a cofre plays a drumroll and shakes the picked card before it flips. A sabotage shows a glitchy "¡Hackeaste a …!" stamp, and the victim's screen shakes with a buzz. Bonuses get confetti and a fanfare. Sounds are made in the browser (no audio files). The 🔊 button in the bottom-left corner mutes them. With "reduce motion" turned on in the device's settings, the animations and waits are skipped.
 
 Solo mode is unchanged.
 
@@ -48,8 +49,9 @@ A second Vercel project builds the same repo with the environment variable `VITE
 
 ### Privacy in live mode
 
-- Only the **nickname, answers and scores** are sent. **Photos never leave the device.**
-- Games are deleted automatically after 24 hours.
+- The **nickname, answers and scores** are sent.
+- **Face photo (optional):** in live mode only, a small 96×96 copy of the student's face is uploaded so it can appear on the podium. The confirm screen has a checkbox, on by default, "Mostrar mi cara en la pantalla del profesor"; unticking it uploads nothing, and that player gets the sun face. The full-size photo never leaves the device.
+- Games, and the faces with them, are deleted automatically after 24 hours.
 - Solo mode still sends nothing.
 
 ### Testing live mode

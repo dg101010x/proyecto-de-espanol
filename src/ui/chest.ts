@@ -1,4 +1,6 @@
 import { ICONS, esc, h } from '../app';
+import { confetti } from './confetti';
+import { dramaMs, sfx } from './sfx';
 import { errorText, type ChestResult } from '../live/backend';
 import { CARDS, chestOutcome } from '../live/cards';
 
@@ -20,6 +22,7 @@ export function openChestDialog(open: (card: number) => Promise<ChestResult>): P
       <p class="eyebrow">¡Respuesta correcta en una pregunta especial!</p>
       <h2 id="chest-title" tabindex="-1">¡Un cofre! Elige una carta.</h2>
       <div class="chest-cards"></div>
+      <p class="chest-stamp" aria-hidden="true" data-testid="chest-stamp"></p>
       <p class="chest-result" aria-live="polite"></p>
       <div class="chest-actions"></div>`;
     overlay.append(dialog);
@@ -53,9 +56,14 @@ export function openChestDialog(open: (card: number) => Promise<ChestResult>): P
       if (busy || result) return;
       busy = true;
       buttons[i].classList.add('is-picked');
+      dialog.classList.add('is-suspense');
+      // Suspense: the card shakes with a drumroll for at least 1.2 s while the server decides.
+      const suspense = dramaMs(1200);
+      sfx.drumroll(suspense || 300);
       try {
-        result = await open(i);
+        [result] = await Promise.all([open(i), new Promise((r) => setTimeout(r, suspense))]);
       } catch (e) {
+        dialog.classList.remove('is-suspense');
         resultEl.textContent = errorText(e);
         busy = false;
         done.hidden = false;
@@ -72,6 +80,24 @@ export function openChestDialog(open: (card: number) => Promise<ChestResult>): P
         b.disabled = true;
       });
       resultEl.textContent = chestOutcome(result);
+      dialog.classList.remove('is-suspense');
+      const picked = CARDS[result.card];
+      const stamp = dialog.querySelector<HTMLElement>('.chest-stamp')!;
+      if (result.blocked) {
+        dialog.classList.add('is-blocked');
+        stamp.textContent = '¡BLOQUEADO!';
+        sfx.pop();
+      } else if (picked.kind === 'attack') {
+        // A sabotage: glitch effect and a "hacked" stamp naming the victim.
+        dialog.classList.add('is-hacked');
+        stamp.textContent = result.target ? `¡Hackeaste a ${result.target}!` : '¡HACKEADO!';
+        sfx.buzz();
+      } else {
+        dialog.classList.add('is-bonus');
+        stamp.textContent = result.card === 'shield' ? '¡Protegido!' : '¡Premio!';
+        sfx.fanfare();
+        confetti(70, 'center');
+      }
       done.hidden = false;
       done.focus({ preventScroll: true });
     }
@@ -103,6 +129,7 @@ export function openChestDialog(open: (card: number) => Promise<ChestResult>): P
 
     document.addEventListener('keydown', onKey, true);
     document.body.append(overlay);
+    sfx.whoosh();
     buttons[0].focus({ preventScroll: true });
   });
 }

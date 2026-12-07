@@ -78,6 +78,10 @@ export interface Backend {
   joinGame(code: string, nickname: string, total: number): Promise<{ id: string; token: string; nickname: string }>;
   submitAnswer(playerId: string, token: string, stop: number, healthy: boolean, elapsedMs: number): Promise<SubmitResult>;
   openChest(playerId: string, token: string, card: number): Promise<ChestResult>;
+  /** Stores (or with null, deletes) this player's small face photo for the podium. */
+  setFace(playerId: string, token: string, data: string | null): Promise<void>;
+  /** Faces uploaded in a game, by player id. */
+  getFaces(code: string): Promise<Record<string, string>>;
   /** Loads the current state, then streams changes. Returns an unsubscribe function. */
   watch(code: string, w: Watchers): Promise<() => void>;
 }
@@ -93,6 +97,7 @@ export const ERRORS: Record<string, string> = {
   out_of_order: 'Tu respuesta llegó fuera de orden.',
   no_chest: 'Ese cofre ya está abierto.',
   bad_password: 'Contraseña incorrecta.',
+  bad_face: 'No se pudo enviar tu foto.',
   weak_password: 'La nueva contraseña necesita al menos 6 caracteres.',
   network: 'No hay conexión. Revisa el internet e inténtalo otra vez.',
 };

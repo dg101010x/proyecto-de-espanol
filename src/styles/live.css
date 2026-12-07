@@ -703,18 +703,18 @@ body:has(.chest-overlay) .toasts {
 .screen-podium {
   display: grid;
   place-items: center;
-  padding: clamp(16px, 4vw, 48px);
+  padding: clamp(10px, 3vh, 40px) clamp(16px, 4vw, 48px);
 }
 .podium-wrap {
   display: grid;
-  gap: 18px;
+  gap: clamp(8px, 2vh, 18px);
   justify-items: center;
   text-align: center;
   width: min(900px, 100%);
   margin: 0 auto;
 }
 .podium-wrap h2 {
-  font-size: clamp(34px, 5vw, 60px);
+  font-size: clamp(28px, min(5vw, 7vh), 60px);
 }
 .podium {
   list-style: none;
@@ -730,19 +730,6 @@ body:has(.chest-overlay) .toasts {
   display: grid;
   gap: 6px;
   justify-items: center;
-  animation: rise 700ms var(--ease-pop) both;
-}
-.podium-step.place-1 {
-  animation-delay: 600ms;
-}
-.podium-step.place-2 {
-  animation-delay: 300ms;
-}
-@keyframes rise {
-  from {
-    transform: translateY(40px);
-    opacity: 0;
-  }
 }
 .podium-name {
   font-family: var(--font-display);
@@ -766,18 +753,18 @@ body:has(.chest-overlay) .toasts {
   box-shadow: var(--shadow-sticker);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 48px;
+  font-size: clamp(28px, 5vh, 48px);
 }
 .place-1 .podium-block {
-  height: 180px;
+  height: clamp(64px, 16vh, 180px);
   background: var(--sun);
 }
 .place-2 .podium-block {
-  height: 130px;
+  height: clamp(46px, 11vh, 130px);
   background: #e3e7ee;
 }
 .place-3 .podium-block {
-  height: 96px;
+  height: clamp(32px, 7.5vh, 96px);
   background: #f3c9a2;
 }
 .podium-step.is-me .podium-name {
@@ -845,7 +832,404 @@ body:has(.chest-overlay) .toasts {
   }
 }
 
+/* Podium show: 3rd, 2nd, drumroll, 1st, then the top 3 dance */
+.pshow {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  width: 100%;
+}
+.pshow-intro {
+  position: absolute;
+  inset: 30% 0 auto;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(30px, 5vw, 56px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.pshow.is-intro .pshow-intro {
+  animation: intro-pulse 1.4s ease-in-out both;
+}
+@keyframes intro-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  20%,
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+.pshow .podium {
+  min-height: 0;
+}
+.pshow .podium-step > :not(.podium-block) {
+  opacity: 0;
+  transform: translateY(60px) scale(0.6);
+  transition:
+    opacity 300ms ease-out,
+    transform 650ms var(--ease-pop);
+}
+.pshow .podium-block {
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 500ms var(--ease-pop);
+}
+.pshow .podium-step.is-shown > * {
+  opacity: 1;
+  transform: none;
+}
+.pshow .podium-step.is-empty {
+  visibility: hidden;
+}
+.podium-avatar {
+  display: block;
+  width: clamp(64px, min(13vw, 15vh), 150px);
+}
+.podium-avatar .avatar {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.place-1 .podium-avatar {
+  width: clamp(78px, min(16vw, 19vh), 180px);
+}
+/* The drumroll before 1st place: everything else dims, a spotlight waits. */
+.pshow::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 50% 55%, transparent 0 140px, rgba(15, 20, 35, 0.78) 300px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms ease;
+  z-index: 1;
+}
+.pshow.is-dim::before {
+  opacity: 1;
+}
+.pshow .podium {
+  position: relative;
+  z-index: 2;
+}
+.pshow.is-revealed .place-1 .podium-avatar {
+  filter: drop-shadow(0 0 22px rgba(255, 200, 61, 0.95));
+}
+.pshow.is-revealed .place-1 .podium-name::before {
+  content: '👑 ';
+}
+/* The dance: each place grooves at its own speed. */
+.pshow.is-revealed .podium-step .av-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: dance-bounce 0.62s ease-in-out infinite alternate;
+}
+.pshow.is-revealed .podium-step .av-arms {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  animation: dance-arms 0.31s ease-in-out infinite alternate;
+}
+.pshow.is-revealed .podium-step .av-head {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: dance-head 0.62s ease-in-out infinite alternate;
+}
+.pshow.is-revealed .place-2 .av-body {
+  animation-duration: 0.7s;
+  animation-delay: -0.2s;
+}
+.pshow.is-revealed .place-3 .av-body {
+  animation-duration: 0.55s;
+  animation-delay: -0.4s;
+}
+@keyframes dance-bounce {
+  from {
+    transform: translateY(0) rotate(-6deg);
+  }
+  to {
+    transform: translateY(-14px) rotate(6deg);
+  }
+}
+@keyframes dance-arms {
+  from {
+    transform: rotate(-8deg) scaleY(1);
+  }
+  to {
+    transform: rotate(8deg) scaleY(1.06);
+  }
+}
+@keyframes dance-head {
+  from {
+    transform: rotate(8deg);
+  }
+  to {
+    transform: rotate(-8deg);
+  }
+}
+.pshow-rest {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.pshow.is-done .pshow-rest {
+  opacity: 1;
+}
+.podium-actions[hidden],
+.podium-me[hidden] {
+  display: none;
+}
+
+/* Confetti */
+.confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 80;
+}
+.confetti i {
+  position: absolute;
+  top: -20px;
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  animation: confetti-fall var(--dur) cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+.confetti-center i {
+  top: 45%;
+  animation-name: confetti-burst;
+}
+@keyframes confetti-fall {
+  to {
+    transform: translate(var(--dx), 110vh) rotate(var(--rot));
+  }
+}
+@keyframes confetti-burst {
+  0% {
+    transform: translate(0, 0) rotate(0);
+  }
+  30% {
+    transform: translate(calc(var(--dx) * 0.6), -30vh) rotate(calc(var(--rot) / 2));
+  }
+  100% {
+    transform: translate(var(--dx), 70vh) rotate(var(--rot));
+  }
+}
+
+/* Dramatic cofre */
+.chest-overlay {
+  background: rgba(10, 14, 26, 0.86);
+}
+.chest-dialog {
+  animation: chest-drop 520ms var(--ease-pop) both;
+}
+@keyframes chest-drop {
+  from {
+    transform: translateY(-60px) scale(0.85);
+    opacity: 0;
+  }
+}
+.chest-card {
+  animation: deal 460ms var(--ease-pop) both;
+}
+.chest-card:nth-child(2) {
+  animation-delay: 120ms;
+}
+.chest-card:nth-child(3) {
+  animation-delay: 240ms;
+}
+@keyframes deal {
+  from {
+    transform: translateY(80px) rotate(-12deg) scale(0.7);
+    opacity: 0;
+  }
+}
+.chest-dialog.is-suspense .chest-card:not(.is-picked) {
+  opacity: 0.35;
+  transition: opacity 300ms;
+}
+.chest-dialog.is-suspense .chest-card.is-picked {
+  animation: suspense-shake 120ms linear infinite;
+  box-shadow:
+    0 0 0 4px var(--sun),
+    0 0 40px 8px rgba(255, 200, 61, 0.7);
+}
+@keyframes suspense-shake {
+  0% {
+    transform: translate(0, 0) rotate(0);
+  }
+  25% {
+    transform: translate(-3px, 1px) rotate(-2deg);
+  }
+  50% {
+    transform: translate(2px, -2px) rotate(2deg);
+  }
+  75% {
+    transform: translate(-1px, 2px) rotate(-1deg);
+  }
+}
+.chest-card.is-flipped:not(.is-other) {
+  animation: flip-burst 600ms var(--ease-out);
+}
+@keyframes flip-burst {
+  0% {
+    transform: rotateY(90deg) scale(1.1);
+    filter: brightness(2.5);
+  }
+  60% {
+    filter: brightness(1.6);
+  }
+}
+.chest-stamp {
+  min-height: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(30px, 4.6vw, 48px);
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+}
+.chest-stamp:empty {
+  display: none;
+}
+.chest-dialog.is-hacked .chest-stamp {
+  color: var(--bad);
+  text-transform: uppercase;
+  animation:
+    stamp 420ms var(--ease-pop) both,
+    glitch 900ms steps(2) 2;
+}
+.chest-dialog.is-bonus .chest-stamp {
+  color: var(--green);
+  animation: stamp 420ms var(--ease-pop) both;
+}
+.chest-dialog.is-blocked .chest-stamp {
+  color: var(--ink-soft);
+  animation: stamp 420ms var(--ease-pop) both;
+}
+@keyframes stamp {
+  from {
+    transform: scale(2.6) rotate(-8deg);
+    opacity: 0;
+  }
+}
+@keyframes glitch {
+  0%,
+  100% {
+    text-shadow: none;
+    transform: none;
+  }
+  20% {
+    text-shadow:
+      -3px 0 #00e5ff,
+      3px 0 #ff2d55;
+    transform: translateX(-3px) skewX(-6deg);
+  }
+  40% {
+    text-shadow:
+      3px 0 #00e5ff,
+      -3px 0 #ff2d55;
+    transform: translateX(3px);
+  }
+  60% {
+    text-shadow:
+      -2px 2px #00e5ff,
+      2px -2px #ff2d55;
+  }
+}
+.chest-dialog.is-hacked {
+  animation: hack-shake 450ms linear;
+}
+@keyframes hack-shake {
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
+}
+.chest-dialog.is-bonus {
+  box-shadow:
+    0 0 0 4px var(--sun),
+    0 0 80px 20px rgba(255, 200, 61, 0.55);
+}
+.chest-dialog.is-blocked .chest-card.is-picked {
+  box-shadow: 0 0 0 4px var(--sky);
+}
+.toast.is-hacked {
+  animation:
+    toast-in 380ms var(--ease-pop),
+    hack-shake 450ms linear 380ms;
+}
+
+/* Mute button (live mode) */
+.sfx-toggle {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 90;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: var(--stroke) solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-sticker);
+  cursor: pointer;
+}
+.sfx-toggle .ico {
+  width: 22px;
+  height: 22px;
+}
+.sfx-toggle:focus-visible {
+  outline: 4px solid var(--sun);
+  outline-offset: 2px;
+}
+
+/* Confirm screen: share my face on the projector */
+.share-face {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  max-width: 440px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.share-face input {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  accent-color: var(--green);
+  flex: none;
+}
+.share-face small {
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .pshow *,
+  .pshow::before,
+  .chest-dialog,
+  .chest-dialog *,
+  .toast.is-hacked {
+    animation: none !important;
+    transition: none !important;
+  }
   .lobby-me .avatar,
   .qtimer-num,
   .chest-card,

@@ -29,7 +29,7 @@ export function mountJoin(app: App): () => void {
         <button type="submit" class="btn btn-primary btn-xl" data-testid="join-go"><span>Entrar</span>${ICONS.arrow}</button>
         <button type="button" class="btn btn-ghost" data-testid="join-back">Volver</button>
       </div>
-      <p class="privacy">${ICONS.lock}<span>Solo se envía tu nombre y tus puntos. Tu foto se queda en tu Chromebook.</span></p>
+      <p class="privacy">${ICONS.lock}<span>Se envían tu nombre, tus puntos y, si quieres, una foto pequeña de tu cara para el podio. Todo se borra en 24 horas.</span></p>
     </form>`;
 
   const form = el.querySelector('form')!;

@@ -35,6 +35,14 @@ export function createSupabaseBackend(): Backend {
         p_elapsed_ms: Math.round(elapsed),
       }),
     openChest: (id, token, card) => rpc('open_chest', { p_player: id, p_token: token, p_card: card }),
+    setFace: async (id, token, data) => {
+      await rpc('set_face', { p_player: id, p_token: token, p_data: data });
+    },
+    async getFaces(code) {
+      const { data, error } = await db.from('faces').select('player_id,data').eq('game_code', code);
+      if (error) throw new Error(error.message || 'network');
+      return Object.fromEntries((data ?? []).map((r: { player_id: string; data: string }) => [r.player_id, r.data]));
+    },
 
     async watch(code, w) {
       const players = new Map<string, LivePlayer>();

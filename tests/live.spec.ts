@@ -27,14 +27,21 @@ async function hostGame(ctx: BrowserContext): Promise<{ host: Page; code: string
   return { host, code };
 }
 
-async function joinGame(ctx: BrowserContext, code: string, nick: string, extra = ''): Promise<Page> {
+async function joinGame(ctx: BrowserContext, code: string, nick: string, extra = '', photo = false): Promise<Page> {
   const p = await ctx.newPage();
   await p.goto(`/?live=mock${extra}`);
   await p.getByTestId('join').click();
   await p.getByTestId('join-code').fill(code);
   await p.getByTestId('join-nick').fill(nick);
   await p.getByTestId('join-go').click();
-  await p.getByTestId('no-photo').click();
+  if (photo) {
+    await p.getByTestId('use-camera').click();
+    await expect(p.getByTestId('shoot')).toBeEnabled({ timeout: 15_000 });
+    await p.getByTestId('shoot').click();
+    await expect(p.getByTestId('share-face')).toBeChecked({ timeout: 10_000 });
+  } else {
+    await p.getByTestId('no-photo').click();
+  }
   await expect(p.getByTestId('confirm-go')).toHaveText(/Ir a la sala/);
   await p.getByTestId('confirm-go').click();
   await expect(p.getByTestId('lobby-title')).toHaveText('Esperando al profesor…');
@@ -112,8 +119,8 @@ test('host, join with code, speed points, steal chest, podium', async () => {
   const anaTotal = Number((await ana.getByTestId('hud-points').textContent())!.replace(/\D/g, ''));
   const winner = anaTotal > leoPts - stolen ? 'Ana' : 'Leo';
   await host.getByTestId('host-end').click();
-  await expect(host.getByTestId('host-winner')).toHaveText(`¡Ganó ${winner}!`);
-  for (const p of [leo, ana]) await expect(p.getByTestId('podium-title')).toHaveText(`¡Ganó ${winner}!`);
+  await expect(host.getByTestId('host-winner')).toHaveText(`¡Ganó ${winner}!`, { timeout: 15_000 });
+  for (const p of [leo, ana]) await expect(p.getByTestId('podium-title')).toHaveText(`¡Ganó ${winner}!`, { timeout: 15_000 });
   await expect(ana.getByTestId('podium-me')).toContainText(winner === 'Ana' ? 'Ganaste' : 'puesto 2');
 });
 
@@ -156,7 +163,7 @@ test('finishing all 15 early shows the wait screen', async () => {
   await expect(p.getByTestId('wait-rank')).toHaveText('Vas en el puesto 1 de 1.');
   await expect(host.getByTestId('leaderboard')).toContainText('Mía');
   await host.getByTestId('host-end').click();
-  await expect(p.getByTestId('podium-title')).toHaveText('¡Ganó Mía!');
+  await expect(p.getByTestId('podium-title')).toHaveText('¡Ganó Mía!', { timeout: 15_000 });
 });
 
 test('the time limit ends the game for everyone', async () => {
@@ -170,8 +177,8 @@ test('the time limit ends the game for everyone', async () => {
   await expect(host.getByTestId('host-clock')).toHaveText(/^0:0[0-6]$/);
   await answer(p, true);
   // Nobody presses anything: at the buzzer, both screens switch to the podium.
-  await expect(host.getByTestId('host-winner')).toHaveText('¡Ganó Mía!', { timeout: 12_000 });
-  await expect(p.getByTestId('podium-title')).toHaveText('¡Ganó Mía!', { timeout: 12_000 });
+  await expect(host.getByTestId('host-winner')).toHaveText('¡Ganó Mía!', { timeout: 20_000 });
+  await expect(p.getByTestId('podium-title')).toHaveText('¡Ganó Mía!', { timeout: 20_000 });
 });
 
 test('only the teacher can host: /profesor needs the password', async () => {
@@ -221,4 +228,110 @@ test('the teacher can change the password', async () => {
   await expect(p.getByTestId('teacher-error')).toHaveText('Contraseña incorrecta.');
   await teacherLogin(p, '', 'mango123');
   await expect(p.getByTestId('host-code')).toBeVisible();
+});
+
+const FAKE_CAMERA = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
+
+test('podium: faces on the projector, 3rd → 2nd → 1st, then the top 3 dance', async () => {
+  browser = await chromium.launch({ args: FAKE_CAMERA });
+  const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 1366, height: 768 }, permissions: ['camera'] });
+  const { host, code } = await hostGame(ctx);
+  // Ana and Leo share their faces; Sofi opts out (the projector shows the sun face for her).
+  const ana = await joinGame(ctx, code, 'Ana', '', true);
+  const leo = await joinGame(ctx, code, 'Leo', '', true);
+  const sofi = await ctx.newPage();
+  await sofi.goto('/?live=mock');
+  await sofi.getByTestId('join').click();
+  await sofi.getByTestId('join-code').fill(code);
+  await sofi.getByTestId('join-nick').fill('Sofi');
+  await sofi.getByTestId('join-go').click();
+  await sofi.getByTestId('use-camera').click();
+  await expect(sofi.getByTestId('shoot')).toBeEnabled({ timeout: 15_000 });
+  await sofi.getByTestId('shoot').click();
+  await sofi.getByTestId('share-face').uncheck();
+  await sofi.getByTestId('confirm-go').click();
+  await expect(sofi.getByTestId('lobby-title')).toBeVisible();
+
+  // Scores: Ana 1st (two fast answers), Leo 2nd (one), Sofi 3rd (zero).
+  await host.getByTestId('host-start').click();
+  await answer(ana, true);
+  await expect(ana.getByTestId('fb-points')).toContainText('puntos');
+  if (await ana.getByTestId('chest').count()) {
+    await ana.getByTestId('chest-card-0').click();
+    await ana.getByTestId('chest-done').click();
+  }
+  await ana.getByTestId('next').click();
+  await expect(ana.getByTestId('hud-count')).toHaveText('Pregunta 2 de 15');
+  await answer(ana, true);
+  await expect(ana.getByTestId('fb-points')).toContainText('puntos');
+  await answer(leo, true);
+  await expect(leo.getByTestId('fb-points')).toContainText('puntos');
+  await expect(sofi.getByTestId('hud-count')).toHaveText('Pregunta 1 de 15');
+
+  await host.getByTestId('host-end').click();
+  const step = (n: number) => host.getByTestId(`podium-${n}`);
+  // The reveal: 3rd first, 1st last.
+  await expect(step(3)).toHaveClass(/is-shown/, { timeout: 4_000 });
+  await expect(step(1)).not.toHaveClass(/is-shown/);
+  await expect(step(2)).toHaveClass(/is-shown/, { timeout: 4_000 });
+  await expect(step(1)).not.toHaveClass(/is-shown/);
+  await expect(host.getByTestId('host-winner')).toHaveText('¿Quién ganó?');
+  await expect(step(1)).toHaveClass(/is-shown/, { timeout: 6_000 });
+  await expect(host.getByTestId('host-winner')).toHaveText(/^¡Ganó (Ana|Leo)!$/);
+  await expect(host.locator('.pshow')).toHaveClass(/is-revealed/);
+
+  // Full-body avatars: uploaded faces are photos; the opted-out player keeps the sun face.
+  const sofiStep = host.locator('.podium-step', { hasText: 'Sofi' });
+  await expect(sofiStep.locator('svg.avatar image')).toHaveCount(0);
+  for (const nick of ['Ana', 'Leo']) {
+    const img = host.locator('.podium-step', { hasText: nick }).locator('svg.avatar image');
+    await expect(img).toHaveCount(1);
+    expect(await img.getAttribute('href')).toMatch(/^data:image\/jpeg;base64,/);
+  }
+  // The top 3 dance (a running CSS animation on the body).
+  const dancing = await host.locator('.podium-step.place-1 .av-body').evaluate((e) => getComputedStyle(e).animationName);
+  expect(dancing).toBe('dance-bounce');
+  await expect(host.getByTestId('host-new')).toBeVisible({ timeout: 3_000 });
+
+  // A student's own screen shows the same show, with their own photo.
+  await expect(ana.getByTestId('podium-me')).toBeVisible({ timeout: 10_000 });
+  await expect(ana.locator('.podium-step.is-me svg.avatar image')).toHaveCount(1);
+
+  // The mute button is there for live players and the host.
+  const mute = host.getByTestId('mute');
+  await expect(mute).toHaveAttribute('aria-pressed', 'false');
+  await mute.click();
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('podium with reduced motion: everything at once, no dancing', async () => {
+  browser = await chromium.launch();
+  const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 1024, height: 600 }, reducedMotion: 'reduce' });
+  const { host, code } = await hostGame(ctx);
+  const p = await joinGame(ctx, code, 'Mía');
+  await host.getByTestId('host-start').click();
+  await answer(p, true);
+  await expect(p.getByTestId('fb-points')).toContainText('puntos');
+  await host.getByTestId('host-end').click();
+  await expect(host.getByTestId('host-winner')).toHaveText('¡Ganó Mía!', { timeout: 2_000 });
+  await expect(host.getByTestId('podium-1')).toHaveClass(/is-shown/);
+  const anim = await host.locator('.podium-step.place-1 .av-body').evaluate((e) => getComputedStyle(e).animationName);
+  expect(anim).toBe('none');
+});
+
+test('cofre: a sabotage shows the "hackeaste" stamp', async () => {
+  browser = await chromium.launch();
+  const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 1280, height: 720 } });
+  const { host, code } = await hostGame(ctx);
+  const leo = await joinGame(ctx, code, 'Leo');
+  const ana = await joinGame(ctx, code, 'Ana', '&mockchest=sleepy');
+  await host.getByTestId('host-start').click();
+  await answer(ana, true);
+  await expect(ana.getByTestId('chest')).toBeVisible();
+  await ana.getByTestId('chest-card-0').click();
+  // Suspense first, then the reveal.
+  await expect(ana.locator('.chest-dialog')).toHaveClass(/is-suspense/);
+  await expect(ana.getByTestId('chest-stamp')).toHaveText('¡Hackeaste a Leo!');
+  await expect(ana.locator('.chest-dialog')).toHaveClass(/is-hacked/);
+  await expect(leo.getByTestId('toast')).toHaveClass(/is-hacked/);
 });

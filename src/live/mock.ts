@@ -23,6 +23,7 @@ interface Store {
   events: (LiveEvent & { game_code: string })[];
   seq: number;
   teacher?: string;
+  faces?: Record<string, { code: string; data: string }>;
 }
 
 const KEY = 'udf-live-mock';
@@ -94,6 +95,25 @@ export function createMockBackend(): Backend {
         s.hosts[code] = token;
         return { code, token };
       }),
+    setFace: (id, token, data) =>
+      tx((s) => {
+        if (s.priv[id]?.token !== token) fail('not_player');
+        s.faces ??= {};
+        if (data === null) {
+          delete s.faces[id];
+          return;
+        }
+        if (data.length > 20000 || !data.startsWith('data:image/jpeg;base64,')) fail('bad_face');
+        s.faces[id] = { code: s.players[id].game_code, data };
+      }),
+    getFaces: (code) =>
+      Promise.resolve(
+        Object.fromEntries(
+          Object.entries(read().faces ?? {})
+            .filter(([, f]) => f.code === code)
+            .map(([id, f]) => [id, f.data]),
+        ),
+      ),
     checkTeacher: (pw) => Promise.resolve(pw === (read().teacher ?? MOCK_PASSWORD)),
     setTeacherPassword: (oldPw, newPw) =>
       tx((s) => {
