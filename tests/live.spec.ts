@@ -447,6 +447,14 @@ test('lobby: the teacher sees shared faces next to the names, not for someone wh
   await expect(chips.filter({ hasText: 'Ana' }).locator('img.chip-face')).toHaveCount(1, { timeout: 10_000 });
   await expect(chips.filter({ hasText: 'Ana' }).locator('img.chip-face')).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
   await expect(chips.filter({ hasText: 'Sofi' }).locator('img')).toHaveCount(0);
+
+  // The same photos carry over to the live leaderboard; the one who opted out gets an initial.
+  await host.getByTestId('host-start').click();
+  const rows = host.getByTestId('leaderboard').locator('li');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.filter({ hasText: 'Ana' }).locator('img.lb-face')).toHaveAttribute('src', /^data:image\/jpeg;base64,/, { timeout: 10_000 });
+  await expect(rows.filter({ hasText: 'Sofi' }).locator('img')).toHaveCount(0);
+  await expect(rows.filter({ hasText: 'Sofi' }).locator('.lb-face-none')).toHaveText('S');
 });
 
 test('a nickname made to break out of an HTML attribute stays plain text on the podium', async () => {

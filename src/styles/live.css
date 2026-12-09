@@ -649,7 +649,7 @@ body:has(.chest-overlay) .toasts {
 }
 .lb-row {
   display: grid;
-  grid-template-columns: 2em minmax(0, 1fr) minmax(36px, 0.5fr) 4.4em;
+  grid-template-columns: 2em 1.7em minmax(0, 1fr) minmax(36px, 0.5fr) 4.4em;
   align-items: center;
   gap: 0.55em;
   padding: 0 0.6em;
@@ -674,6 +674,18 @@ body:has(.chest-overlay) .toasts {
   font-family: var(--font-display);
   font-size: 1.15em;
   text-align: center;
+}
+.lb-face {
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  display: grid;
+  place-items: center;
+  font-size: 0.9em;
+  text-transform: uppercase;
 }
 .lb-name {
   overflow: hidden;
@@ -1024,7 +1036,7 @@ body:has(.chest-overlay) .toasts {
     grid-auto-rows: auto;
   }
   .lb-row {
-    grid-template-columns: 36px minmax(0, 1fr) 90px;
+    grid-template-columns: 36px 1.7em minmax(0, 1fr) 90px;
     padding: 8px 12px;
     font-size: 18px;
   }
