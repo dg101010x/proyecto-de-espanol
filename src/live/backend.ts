@@ -75,13 +75,21 @@ export interface Watchers {
 export interface Backend {
   /** Server clock minus local clock, in ms (updated by every call that returns `now`). */
   offset: number;
-  createGame(durationS: number): Promise<{ code: string; token: string }>;
+  /** Needs the teacher password (checked on the server). */
+  createGame(durationS: number, password: string): Promise<{ code: string; token: string }>;
+  /** true when the teacher password is right. */
+  checkTeacher(password: string): Promise<boolean>;
+  setTeacherPassword(oldPassword: string, newPassword: string): Promise<void>;
   setDuration(code: string, token: string, durationS: number): Promise<void>;
   startGame(code: string, token: string): Promise<void>;
   endGame(code: string, token: string): Promise<void>;
   joinGame(code: string, nickname: string, total: number): Promise<{ id: string; token: string; nickname: string }>;
   submitAnswer(playerId: string, token: string, stop: number, healthy: boolean, elapsedMs: number): Promise<SubmitResult>;
   openChest(playerId: string, token: string, card: number): Promise<ChestResult>;
+  /** Stores (or with null, deletes) this player's small face photo for the podium. */
+  setFace(playerId: string, token: string, data: string | null): Promise<void>;
+  /** Faces uploaded in a game, by player id. */
+  getFaces(code: string): Promise<Record<string, string>>;
   /** Totals per question and per player, for the teacher's dashboard. */
   getStats(code: string): Promise<GameStats>;
   /** Loads the current state, then streams changes. Returns an unsubscribe function. */
@@ -98,6 +106,9 @@ export const ERRORS: Record<string, string> = {
   not_player: 'No encontramos tu jugador. Vuelve a entrar con el código.',
   out_of_order: 'Tu respuesta llegó fuera de orden.',
   no_chest: 'Ese cofre ya está abierto.',
+  bad_password: 'Contraseña incorrecta.',
+  bad_face: 'No se pudo enviar tu foto.',
+  weak_password: 'La nueva contraseña necesita al menos 6 caracteres.',
   network: 'No hay conexión. Revisa el internet e inténtalo otra vez.',
 };
 

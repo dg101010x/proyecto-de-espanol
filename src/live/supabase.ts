@@ -17,7 +17,11 @@ export function createSupabaseBackend(): Backend {
 
   const api: Backend = {
     offset: 0,
-    createGame: (d) => rpc('create_game', { p_duration_s: d }),
+    createGame: (d, pw) => rpc('create_game', { p_duration_s: d, p_password: pw }),
+    checkTeacher: (pw) => rpc<boolean>('check_teacher', { p_password: pw }),
+    setTeacherPassword: async (oldPw, newPw) => {
+      await rpc('set_teacher_password', { p_old: oldPw, p_new: newPw });
+    },
     setDuration: (code, token, d) => rpc('set_duration', { p_code: code, p_token: token, p_duration_s: d }),
     startGame: (code, token) => rpc('start_game', { p_code: code, p_token: token }),
     endGame: (code, token) => rpc('end_game', { p_code: code, p_token: token }),
@@ -31,6 +35,14 @@ export function createSupabaseBackend(): Backend {
         p_elapsed_ms: Math.round(elapsed),
       }),
     openChest: (id, token, card) => rpc('open_chest', { p_player: id, p_token: token, p_card: card }),
+    setFace: async (id, token, data) => {
+      await rpc('set_face', { p_player: id, p_token: token, p_data: data });
+    },
+    async getFaces(code) {
+      const { data, error } = await db.from('faces').select('player_id,data').eq('game_code', code);
+      if (error) throw new Error(error.message || 'network');
+      return Object.fromEntries((data ?? []).map((r: { player_id: string; data: string }) => [r.player_id, r.data]));
+    },
 
     getStats: (code) => rpc('game_stats', { p_code: code }),
 

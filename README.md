@@ -2,7 +2,7 @@
 
 Like Blooket's Gold Quest. The teacher hosts, students play on their own devices at their own pace.
 
-1. The teacher opens **Crear juego en vivo (profesor)** on the projector, picks a time limit (5, 8 or 10 minutes, default 8) and gets a **6-digit code**.
+1. The teacher opens **`/profesor`** on the projector (for example `https://<your-site>.vercel.app/profesor`) and types the teacher password. Then they pick a time limit (5, 8 or 10 minutes, default 8) and get a **6-digit code**. Students never see a way to host: the start screen only has **Unirse con código**.
 2. Students choose **Unirse con código**, type the code and a nickname, take their selfie (optional), and wait in the lobby.
 3. The teacher presses **Empezar**. Everyone plays the same 15 questions at their own pace, with **20 seconds per question**. If time runs out, the question counts as unanswered.
 4. **Points:** a healthy answer earns 500–1000 points (faster answers earn more). Unhealthy answers and timeouts earn 0.
@@ -17,7 +17,8 @@ Like Blooket's Gold Quest. The teacher hosts, students play on their own devices
    | ¡Reloj rápido! | They get only 10 s on their next question |
    | +500 / ×2 / Escudo | Bonus points, double points on your next correct answer, or a shield that blocks the next sabotage |
 
-6. The projector shows a live leaderboard and a sabotage feed. When the time limit ends (or the teacher presses **Terminar**), every screen shows the top-3 podium and the winner.
+6. The projector shows a live leaderboard and a sabotage feed. When the time limit ends (or the teacher presses **Terminar**), every screen plays the **podium show**: a drumroll, 3rd place rises, then 2nd, the screen dims for a second drumroll, and 1st place appears in a spotlight with a fanfare and confetti. Each of the top 3 is a cartoon body with the player's face photo, and they dance until the teacher starts a new game.
+7. **Drama:** opening a cofre plays a drumroll and shakes the picked card before it flips. A sabotage shows a glitchy "¡Hackeaste a …!" stamp, and the victim's screen shakes with a buzz. Bonuses get confetti and a fanfare. Sounds are made in the browser (no audio files). The 🔊 button in the bottom-left corner mutes them. With "reduce motion" turned on in the device's settings, the animations and waits are skipped.
 
 Solo mode is unchanged.
 
@@ -40,12 +41,32 @@ Solo mode is unchanged.
 - Realtime updates come from Supabase Realtime.
 - The Supabase URL and publishable key live in `src/live/config.ts`. That key is meant to be public.
 
+### Teacher password
+
+- Only someone with the teacher password can create a live game. The server checks it, and the database stores only a bcrypt hash.
+- **Change it** on `/profesor` → **Cambiar contraseña**.
+- **Forgot it?** Reset it in the Supabase dashboard → SQL editor:
+
+  ```sql
+  update public.teacher_settings
+     set password_hash = extensions.crypt('new-password-here', extensions.gen_salt('bf')), updated_at = now()
+   where id = 1;
+  ```
+
+- The password is kept only in the open tab's memory. Reloading `/profesor` asks for it again.
+
+### Solo-only site
+
+A second Vercel project builds the same repo with the environment variable `VITE_APP_MODE=solo`. That site is the original solo game: no live buttons, and `/profesor` and `?codigo=` just open the solo game. It never contacts Supabase.
+
 ### Privacy in live mode
 
-- Only the **nickname, answers and scores** are sent. **Photos never leave the device.**
-- Games are deleted automatically after 24 hours.
+- The **nickname, answers and scores** are sent.
+- **Face photo (optional):** in live mode only, a small 96×96 copy of the student's face is uploaded so it can appear on the podium. The confirm screen has a checkbox, on by default, "Mostrar mi cara en la pantalla del profesor"; unticking it uploads nothing, and that player gets the sun face. The full-size photo never leaves the device.
+- Games, and the faces with them, are deleted automatically after 24 hours.
 - Solo mode still sends nothing.
 
 ### Testing live mode
 
-- `?live=mock` runs live mode with an in-browser fake server (no network). The Playwright tests in `tests/live.spec.ts` use it. Add `&mockbots=30` to the teacher's page to see the screen with 30 fake players (they join when the game starts).
+- `?live=mock` runs live mode with an in-browser fake server (no network). The Playwright tests in `tests/live.spec.ts` use it. The mock teacher password is `prueba`. Add `&mockbots=30` to the teacher's page to see the screen with 30 fake players (they join when the game starts).
+- `tests/solo-site.spec.ts` builds the solo-only site (`VITE_APP_MODE=solo`) and checks it has no live mode.

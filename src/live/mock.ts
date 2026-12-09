@@ -5,6 +5,7 @@
 //   mockdur=<seconds> allow games shorter than a minute
 //   mockbots=<n>      when the game starts, add n fake players with random progress, answers and
 //                     steals (to see how the teacher's screen looks with a full class)
+// The mock teacher password starts as `prueba` (changeable, like the real one).
 import type {
   Backend,
   CardKind,
@@ -25,9 +26,12 @@ interface Store {
   events: (LiveEvent & { game_code: string })[];
   answers: { game_code: string; player_id: string; stop: number; ok: boolean; elapsed_ms: number }[];
   seq: number;
+  teacher?: string;
+  faces?: Record<string, { code: string; data: string }>;
 }
 
 const KEY = 'udf-live-mock';
+const MOCK_PASSWORD = 'prueba';
 const empty = (): Store => ({ games: {}, hosts: {}, players: {}, priv: {}, events: [], answers: [], seq: 0 });
 const read = (): Store => {
   try {
@@ -121,8 +125,9 @@ export function createMockBackend(): Backend {
 
   return {
     offset: 0,
-    createGame: (d) =>
+    createGame: (d, pw) =>
       tx((s) => {
+        if (pw !== (s.teacher ?? MOCK_PASSWORD)) fail('bad_password');
         let code: string;
         do code = String(100000 + Math.floor(Math.random() * 900000));
         while (s.games[code]);
@@ -130,6 +135,32 @@ export function createMockBackend(): Backend {
         const token = uuid();
         s.hosts[code] = token;
         return { code, token };
+      }),
+    setFace: (id, token, data) =>
+      tx((s) => {
+        if (s.priv[id]?.token !== token) fail('not_player');
+        s.faces ??= {};
+        if (data === null) {
+          delete s.faces[id];
+          return;
+        }
+        if (data.length > 20000 || !data.startsWith('data:image/jpeg;base64,')) fail('bad_face');
+        s.faces[id] = { code: s.players[id].game_code, data };
+      }),
+    getFaces: (code) =>
+      Promise.resolve(
+        Object.fromEntries(
+          Object.entries(read().faces ?? {})
+            .filter(([, f]) => f.code === code)
+            .map(([id, f]) => [id, f.data]),
+        ),
+      ),
+    checkTeacher: (pw) => Promise.resolve(pw === (read().teacher ?? MOCK_PASSWORD)),
+    setTeacherPassword: (oldPw, newPw) =>
+      tx((s) => {
+        if (oldPw !== (s.teacher ?? MOCK_PASSWORD)) fail('bad_password');
+        if (newPw.length < 6) fail('weak_password');
+        s.teacher = newPw;
       }),
     setDuration: (code, token, d) =>
       tx((s) => {

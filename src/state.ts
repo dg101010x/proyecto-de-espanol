@@ -10,6 +10,7 @@ export type Screen =
   | 'stop'
   | 'results'
   // modo en vivo
+  | 'teacher'
   | 'host'
   | 'join'
   | 'lobby'

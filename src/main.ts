@@ -3,7 +3,7 @@ import './styles/base.css';
 import './styles/live.css';
 import rawContent from './content/stops.json';
 import type { App } from './app';
-import { esc } from './app';
+import { SOLO_ONLY, esc } from './app';
 import type { Content } from './content/types';
 import { validateContent } from './content/validate';
 import { createState, type Screen } from './state';
@@ -15,6 +15,7 @@ import { mountStop } from './screens/stop';
 import { mountResults } from './screens/results';
 import { mountJoin } from './screens/join';
 import { mountHost } from './screens/host';
+import { mountTeacher } from './screens/teacher';
 import { mountLobby, mountPodium, mountWait } from './screens/live';
 
 const root = document.getElementById('app')!;
@@ -41,6 +42,7 @@ function boot() {
     intro: mountIntro,
     stop: mountStop,
     results: mountResults,
+    teacher: mountTeacher,
     host: mountHost,
     join: mountJoin,
     lobby: mountLobby,
@@ -77,8 +79,17 @@ function boot() {
     if (app.state.faceUrl) URL.revokeObjectURL(app.state.faceUrl);
   });
 
-  // A link like /?codigo=123456 (shown on the teacher's screen) goes straight to joining.
-  app.go(new URLSearchParams(location.search).has('codigo') ? 'join' : 'start');
+  // /profesor is the teacher's login. A link like /?codigo=123456 goes straight to joining.
+  // The solo-only site ignores both and always starts the solo game.
+  const teacherPage = location.pathname.replace(/\/+$/, '') === '/profesor';
+  const first: Screen = SOLO_ONLY
+    ? 'start'
+    : teacherPage
+      ? 'teacher'
+      : new URLSearchParams(location.search).has('codigo')
+        ? 'join'
+        : 'start';
+  app.go(first);
 }
 
 boot();

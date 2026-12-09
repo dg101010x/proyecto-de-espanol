@@ -98,6 +98,21 @@ function drawCircle(
   return c;
 }
 
+/** A small JPEG of the face (96×96, about 5 KB) for the live podium on the teacher's screen. */
+export async function faceThumbnail(faceUrl: string, size = 96): Promise<string> {
+  const img = new Image();
+  img.src = faceUrl;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, size, size);
+  ctx.drawImage(img, 0, 0, size, size);
+  return c.toDataURL('image/jpeg', 0.7);
+}
+
 export function canvasToUrl(c: HTMLCanvasElement): Promise<string> {
   return new Promise((resolve, reject) => {
     c.toBlob((b) => (b ? resolve(URL.createObjectURL(b)) : reject(new Error('toBlob failed'))), 'image/jpeg', 0.9);

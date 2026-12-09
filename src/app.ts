@@ -9,6 +9,9 @@ export interface App {
   announce(message: string): void;
 }
 
+/** Built for the solo-only site (VITE_APP_MODE=solo): no live mode at all. */
+export const SOLO_ONLY = import.meta.env.VITE_APP_MODE === 'solo';
+
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, reducedMotion() ? Math.min(ms, 30) : ms));

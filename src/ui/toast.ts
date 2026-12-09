@@ -1,5 +1,5 @@
 /** Pop-ups for live-mode news ("¡Leo te robó 210 puntos!"). Read out by screen readers. */
-export function toast(text: string, tone: 'bad' | 'good' | 'info' = 'bad', ms = 4200): void {
+export function toast(text: string, tone: 'bad' | 'good' | 'info' = 'bad', ms = 4200, extra = ''): void {
   let box = document.getElementById('toasts');
   if (!box) {
     box = document.createElement('div');
@@ -10,7 +10,7 @@ export function toast(text: string, tone: 'bad' | 'good' | 'info' = 'bad', ms = 
     document.body.append(box);
   }
   const t = document.createElement('div');
-  t.className = `toast toast-${tone}`;
+  t.className = `toast toast-${tone} ${extra}`.trim();
   t.dataset.testid = 'toast';
   t.textContent = text;
   box.append(t);

@@ -1,5 +1,6 @@
 import { ICONS, esc, h, type App } from '../app';
 import {
+  errorCode,
   errorText,
   getBackend,
   sortPlayers,
@@ -11,8 +12,11 @@ import {
 } from '../live/backend';
 import { feedLine } from '../live/cards';
 import { fmtCode } from './join';
-import { fmtClock, podiumHtml, pts } from './live';
+import { fmtClock, pts } from './live';
+import { mountPodiumShow } from '../ui/podium';
+import { mountMuteButton } from '../ui/sfx';
 import { buildSlides, mountStatsPanel } from '../ui/hoststats';
+import { forgetTeacherPassword, getTeacherPassword } from './teacher';
 
 const DURATIONS = [5, 8, 10];
 
@@ -41,6 +45,8 @@ export function mountHost(app: App): () => void {
   let ending = false;
   let unwatch: () => void = () => {};
   let iv = 0;
+  let show: ReturnType<typeof mountPodiumShow> | null = null;
+  const offMute = mountMuteButton();
 
   const nick = (id: string | null) => players.find((p) => p.id === id)?.nickname ?? 'Alguien';
   const endsAt = () => (game?.ends_at ? Date.parse(game.ends_at) - backend.offset : null);
@@ -51,12 +57,18 @@ export function mountHost(app: App): () => void {
   window.addEventListener('beforeunload', onUnload);
 
   async function create(minutes: number) {
+    const password = getTeacherPassword();
+    if (!password) {
+      // Not signed in (e.g. after a reload): back to the teacher login.
+      queueMicrotask(() => app.go('teacher'));
+      return;
+    }
     try {
       backend = await getBackend();
       // Mock-only test hook: ?live=mock&mockdur=<seconds> for a very short game.
       const params = new URLSearchParams(location.search);
       const testDur = params.get('live') === 'mock' ? Number(params.get('mockdur')) : 0;
-      const g = await backend.createGame(testDur > 0 ? testDur : minutes * 60);
+      const g = await backend.createGame(testDur > 0 ? testDur : minutes * 60, password);
       code = g.code;
       token = g.token;
       unwatch = await backend.watch(code, {
@@ -78,6 +90,12 @@ export function mountHost(app: App): () => void {
       if (!alive) unwatch();
       iv = window.setInterval(tick, 250);
     } catch (e) {
+      if (errorCode(e) === 'bad_password') {
+        // The password was changed in another tab: sign in again.
+        forgetTeacherPassword();
+        app.go('teacher');
+        return;
+      }
       el.innerHTML = `<div class="card card-narrow"><h2 id="host-title" tabindex="-1">No se pudo crear el juego</h2>
         <p class="form-error">${esc(errorText(e))}</p><div class="host-actions"></div></div>`;
       const retry = h('button', { type: 'button', class: 'btn btn-primary' }, `${ICONS.retry}<span>Intentar otra vez</span>`);
@@ -86,7 +104,7 @@ export function mountHost(app: App): () => void {
         void create(minutes);
       });
       const back = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Volver');
-      back.addEventListener('click', () => app.go('start'));
+      back.addEventListener('click', () => app.go('teacher'));
       el.querySelector('.host-actions')!.append(retry, back);
     }
   }
@@ -150,11 +168,12 @@ export function mountHost(app: App): () => void {
     }
     if (phase === 'lobby') updateLobby();
     if (phase === 'playing') updatePlaying();
-    if (phase === 'ended') el.querySelector('.podium-board')!.innerHTML = podiumHtml(players);
+    if (phase === 'ended') show?.update(players);
   }
 
   function renderLobby() {
-    const url = `${location.host}${location.pathname === '/' ? '' : location.pathname}`;
+    // Students join from the home page, never /profesor.
+    const url = location.host;
     el.innerHTML = `
       <div class="host-lobby">
         <div class="host-code card">
@@ -278,20 +297,36 @@ export function mountHost(app: App): () => void {
   }
 
   function renderEnded() {
-    const winner = sortPlayers(players)[0];
     el.innerHTML = `
       <div class="podium-wrap host-podium">
         <p class="eyebrow">¡Se acabó el tiempo!</p>
-        <h2 id="host-title" tabindex="-1" data-testid="host-winner">${winner ? `¡Ganó ${esc(winner.nickname)}!` : 'Fin del juego'}</h2>
+        <h2 id="host-title" tabindex="-1" data-testid="host-winner">¿Quién ganó?</h2>
         <div class="podium-board"></div>
-        <div class="podium-actions"></div>
+        <div class="podium-actions" hidden></div>
       </div>`;
+    const title = el.querySelector<HTMLElement>('#host-title')!;
+    const actions = el.querySelector<HTMLElement>('.podium-actions')!;
     const again = h('button', { type: 'button', class: 'btn btn-primary btn-xl', 'data-testid': 'host-new' }, `${ICONS.retry}<span>Nuevo juego</span>`);
     again.addEventListener('click', () => app.go('host'));
     const home = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Volver al inicio');
     home.addEventListener('click', () => app.go('start'));
-    el.querySelector('.podium-actions')!.append(again, home);
-    el.querySelector<HTMLElement>('#host-title')!.focus({ preventScroll: true });
+    actions.append(again, home);
+    title.focus({ preventScroll: true });
+
+    const board = el.querySelector<HTMLElement>('.podium-board')!;
+    // Faces are optional: if they can't load, the podium uses the sun face.
+    void backend
+      .getFaces(code)
+      .catch(() => ({}))
+      .then((faces) => {
+        if (!alive || phase !== 'ended') return;
+        show = mountPodiumShow(board, {
+          players,
+          faces,
+          onReveal: (w) => (title.textContent = w ? `¡Ganó ${w.nickname}!` : 'Fin del juego'),
+          onDone: () => (actions.hidden = false),
+        });
+      });
   }
 
   void create(8);
@@ -299,6 +334,8 @@ export function mountHost(app: App): () => void {
   return () => {
     alive = false;
     clearInterval(iv);
+    show?.destroy();
+    offMute();
     clearTimeout(renderTimer);
     stopStats();
     unwatch();

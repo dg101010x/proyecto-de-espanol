@@ -1,5 +1,6 @@
 import type { App } from '../app';
 import { clearToasts, toast } from '../ui/toast';
+import { mountMuteButton, sfx } from '../ui/sfx';
 import { hitLine } from './cards';
 import type { PlayerSession } from './session';
 
@@ -9,8 +10,16 @@ export function attachLive(app: App, session: PlayerSession): void {
   const offEvent = session.onEvent((e) => {
     if (e.target_id !== session.id) return;
     const line = hitLine(e.kind, session.nick(e.actor_id), e.amount ?? 0);
-    if (line) toast(line, e.kind === 'blocked' ? 'good' : 'bad');
+    if (!line) return;
+    if (e.kind === 'blocked') {
+      toast(line, 'good');
+      sfx.pop();
+    } else {
+      toast(line, 'bad', undefined, 'is-hacked');
+      sfx.buzz();
+    }
   });
+  const offMute = mountMuteButton();
   const check = () => {
     if (session.isOver() && ['lobby', 'stop', 'wait'].includes(app.state.screen)) app.go('podium');
   };
@@ -19,6 +28,7 @@ export function attachLive(app: App, session: PlayerSession): void {
   session.onStop(() => {
     offEvent();
     offChange();
+    offMute();
     clearInterval(iv);
   });
 }
