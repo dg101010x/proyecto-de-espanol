@@ -32,6 +32,8 @@ export function createSupabaseBackend(): Backend {
       }),
     openChest: (id, token, card) => rpc('open_chest', { p_player: id, p_token: token, p_card: card }),
 
+    getStats: (code) => rpc('game_stats', { p_code: code }),
+
     async watch(code, w) {
       const players = new Map<string, LivePlayer>();
       const seenEvents = new Set<number>();
