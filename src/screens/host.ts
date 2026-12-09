@@ -237,6 +237,7 @@ export function mountHost(app: App): () => void {
       if (Object.keys(next).length !== Object.keys(faces).length || Object.entries(next).some(([id, f]) => faces[id] !== f)) {
         faces = next;
         if (phase === 'lobby') updateLobby();
+        if (phase === 'playing') updatePlaying();
       }
     } catch {
       /* faces are optional: the chips just stay without a photo */
@@ -259,6 +260,8 @@ export function mountHost(app: App): () => void {
   }
 
   function renderPlaying() {
+    // Photos were uploaded in the lobby; fetch them once more in case the lobby screen never saw them.
+    void loadFaces();
     el.innerHTML = `
       <div class="host-play">
         <header class="host-bar">
@@ -309,6 +312,7 @@ export function mountHost(app: App): () => void {
       .map(
         (p, i) => `<li class="lb-row${i < 3 ? ` top-${i + 1}` : ''}">
           <span class="lb-rank">${i + 1}</span>
+          ${faces[p.id] && isSafeFace(faces[p.id]) ? `<img class="lb-face" alt="" src="${faces[p.id]}">` : `<span class="lb-face lb-face-none" aria-hidden="true">${esc([...p.nickname][0] ?? '')}</span>`}
           <span class="lb-name">${esc(p.nickname)}${p.shield ? ' <span class="lb-shield" aria-label="Escudo"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z" fill="#9FD3E8" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></span>' : ''}</span>
           <span class="lb-progress" aria-label="${p.answered} de ${total}"><span style="width:${(p.answered / total) * 100}%"></span></span>
           <span class="lb-pts" data-testid="lb-pts">${pts(p.score)}</span>
