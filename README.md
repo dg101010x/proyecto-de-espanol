@@ -21,6 +21,18 @@ Like Blooket's Gold Quest. The teacher hosts, students play on their own devices
 
 Solo mode is unchanged.
 
+### The teacher's screen while the game runs
+
+- **Class list:** up to 14 players in one column, then two (three past 44), so 30 students fit on one projector screen without scrolling. Row height and text size follow the room available, and the list redraws at most about 5 times a second.
+- **Class stats** (right side, rotating every 8 seconds; click a dot to pin one, click it again to resume):
+  - **Preguntas más falladas:** the questions most students got wrong or ran out of time on.
+  - **Los que más roban:** who has stolen the most, and how many points.
+  - **Los más atacados:** who has been hit by the most steals and sabotages.
+  - **Los más rápidos:** best average time on right answers (needs 2 right answers).
+  - **Los más saludables:** most healthy answers.
+- **¡Cofres!:** the live feed of steals and sabotages.
+- The question and speed totals come from the `answers` table, which the browser can't read directly; it only gets totals through `game_stats()`. Answers are deleted with the game after 24 hours.
+
 ### Backend
 
 - Supabase project `un-dia-feliz` (free tier, us-west-1). The schema is in `supabase/migrations/`.
@@ -36,4 +48,4 @@ Solo mode is unchanged.
 
 ### Testing live mode
 
-- `?live=mock` runs live mode with an in-browser fake server (no network). The Playwright tests in `tests/live.spec.ts` use it.
+- `?live=mock` runs live mode with an in-browser fake server (no network). The Playwright tests in `tests/live.spec.ts` use it. Add `&mockbots=30` to the teacher's page to see the screen with 30 fake players (they join when the game starts).

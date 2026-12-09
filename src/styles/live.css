@@ -544,7 +544,11 @@ body:has(.chest-overlay) .toasts {
 
 .host-play {
   display: grid;
-  gap: 16px;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 14px;
+  /* The projector screen never scrolls: everything fits the window. */
+  height: calc(100dvh - 2 * clamp(16px, 3vw, 40px));
+  min-height: 520px;
 }
 .host-bar {
   display: flex;
@@ -559,7 +563,7 @@ body:has(.chest-overlay) .toasts {
 .host-clock {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(48px, 6vw, 80px);
+  font-size: clamp(36px, min(6vw, 9vh), 80px);
   line-height: 1;
   padding: 4px 24px;
   border: var(--stroke) solid var(--ink);
@@ -574,27 +578,40 @@ body:has(.chest-overlay) .toasts {
 }
 .host-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: 20px;
-  align-items: start;
+  align-items: stretch;
+  min-height: 0;
 }
+/* The class list: 1 column up to 14 players, 2 beyond (3 past 44), filled top to bottom. The row
+   height and text size follow the room available (--rows is set from the player count). */
 .leaderboard {
   list-style: none;
   margin: 0;
+  container-type: size;
+  min-height: 0;
+  overflow: hidden;
   display: grid;
-  gap: 8px;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows, 1), minmax(0, 64px));
+  align-content: start;
+  gap: 6px 10px;
+  padding: 12px;
 }
 .lb-row {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) minmax(80px, 0.6fr) 110px;
+  grid-template-columns: 2em minmax(0, 1fr) minmax(36px, 0.5fr) 4.4em;
   align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
+  gap: 0.55em;
+  padding: 0 0.6em;
+  min-height: 0;
   border: 2px solid var(--ink);
-  border-radius: 14px;
+  border-radius: 0.7em;
   background: var(--white);
   font-weight: 800;
-  font-size: 21px;
+  font-size: clamp(12px, calc(46cqh / var(--rows, 1)), 21px);
+  line-height: 1.1;
 }
 .lb-row.top-1 {
   background: var(--sun);
@@ -607,7 +624,7 @@ body:has(.chest-overlay) .toasts {
 }
 .lb-rank {
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: 1.15em;
   text-align: center;
 }
 .lb-name {
@@ -616,12 +633,12 @@ body:has(.chest-overlay) .toasts {
   white-space: nowrap;
 }
 .lb-shield .ico {
-  width: 20px;
-  height: 20px;
+  width: 1em;
+  height: 1em;
   vertical-align: -3px;
 }
 .lb-progress {
-  height: 12px;
+  height: 0.55em;
   border: 2px solid var(--ink);
   border-radius: 999px;
   background: var(--paper);
@@ -638,24 +655,47 @@ body:has(.chest-overlay) .toasts {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.host-side {
+  display: grid;
+  grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 14px;
+  min-height: 0;
+}
+.stats-slot {
+  min-height: 0;
+}
+.feed {
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: 12px 16px;
+}
 .feed h3 {
-  font-size: 26px;
-  margin-bottom: 10px;
+  font-size: clamp(18px, 3vh, 26px);
+  margin-bottom: 6px;
 }
 .feed-list {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: grid;
-  gap: 8px;
+  /* Lines that don't fully fit wrap into a hidden second column instead of being cut in half. */
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px;
+  overflow: hidden;
 }
 .feed-list li {
-  padding: 8px 12px;
+  flex: 0 0 auto;
+  width: 100%;
+  padding: 5px 12px;
   border: 2px solid var(--ink);
   border-radius: 12px;
   background: var(--white);
   font-weight: 800;
-  font-size: 18px;
+  font-size: clamp(13px, 2.3vh, 19px);
   animation: pop-in 320ms var(--ease-pop);
 }
 .feed-list li:first-child {
@@ -665,6 +705,138 @@ body:has(.chest-overlay) .toasts {
   background: transparent;
   border-style: dashed;
   color: var(--ink-soft);
+}
+
+/* Class stats: one list at a time, rotating, big enough to read from the back of the room */
+.stats {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px 16px;
+}
+.stats-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.stats-head h3 {
+  font-size: clamp(20px, 3.4vh, 30px);
+}
+.stats-dots {
+  display: flex;
+  gap: 2px;
+}
+.stats-dot {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.stats-dot::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.stats-dot.is-current::before {
+  background: var(--ink);
+}
+.stats-dot[aria-pressed='true']::before {
+  border-radius: 3px; /* a square dot marks the slide you pinned */
+}
+.stats-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-rows: minmax(0, clamp(52px, 8.5vh, 92px));
+  align-content: start;
+  gap: 6px;
+  min-height: 0;
+}
+.stats-rows.is-enter {
+  animation: stat-in 420ms var(--ease-out);
+}
+@keyframes stat-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+.stat-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.7em minmax(0, 1fr) auto auto;
+  grid-template-areas: 'rank name sub value';
+  align-items: center;
+  column-gap: 10px;
+  padding: 0 12px 4px;
+  min-height: 0;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--white);
+  font-weight: 800;
+}
+.stat-row:first-child {
+  background: var(--sun-soft);
+}
+.stat-rank {
+  grid-area: rank;
+  font-family: var(--font-display);
+  font-size: clamp(18px, 3.2vh, 28px);
+  text-align: center;
+}
+.stat-name {
+  grid-area: name;
+  font-size: clamp(16px, 2.8vh, 25px);
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stat-value {
+  grid-area: value;
+  font-family: var(--font-display);
+  font-size: clamp(18px, 3.2vh, 28px);
+  font-variant-numeric: tabular-nums;
+}
+.stat-sub {
+  grid-area: sub;
+  font-size: clamp(12px, 1.9vh, 16px);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.stat-bar {
+  position: absolute;
+  inset: auto 0 0;
+  height: 6px;
+  background: var(--paper);
+}
+.stat-bar span {
+  display: block;
+  height: 100%;
+  background: var(--green);
+}
+.stats[data-slide='missed'] .stat-bar span {
+  background: var(--coral);
+}
+.stat-empty {
+  padding: 12px;
+  border: 2px dashed var(--ink);
+  border-radius: 12px;
+  color: var(--ink-soft);
+  font-weight: 800;
+  font-size: clamp(15px, 2.4vh, 22px);
 }
 
 /* Podium (host and players) */
@@ -805,8 +977,24 @@ body:has(.chest-overlay) .toasts {
   .is-live .hud-points {
     grid-area: points;
   }
+  .host-play {
+    height: auto;
+  }
+  .leaderboard {
+    container-type: normal;
+    overflow: visible;
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-auto-flow: row;
+    grid-auto-rows: auto;
+  }
   .lb-row {
     grid-template-columns: 36px minmax(0, 1fr) 90px;
+    padding: 8px 12px;
+    font-size: 18px;
+  }
+  .host-side {
+    grid-template-rows: auto;
   }
   .lb-progress {
     display: none;
@@ -820,6 +1008,7 @@ body:has(.chest-overlay) .toasts {
   .toast,
   .podium-step,
   .feed-list li,
+  .stats-rows,
   .lobby-players li,
   .host-players li {
     animation: none !important;

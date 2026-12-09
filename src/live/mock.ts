@@ -3,11 +3,14 @@
 // tabs with BroadcastChannel. Test hooks (URL params, mock only):
 //   mockchest=<card>  every healthy answer opens a chest of that card
 //   mockdur=<seconds> allow games shorter than a minute
+//   mockbots=<n>      when the game starts, add n fake players with random progress, answers and
+//                     steals (to see how the teacher's screen looks with a full class)
 import type {
   Backend,
   CardKind,
   ChestResult,
   Effects,
+  GameStats,
   LiveEvent,
   LiveGame,
   LivePlayer,
@@ -20,11 +23,12 @@ interface Store {
   players: Record<string, LivePlayer & { game_code: string }>;
   priv: Record<string, { token: string; total: number; power_stops: number[]; pending_chest: CardKind[] | null }>;
   events: (LiveEvent & { game_code: string })[];
+  answers: { game_code: string; player_id: string; stop: number; ok: boolean; elapsed_ms: number }[];
   seq: number;
 }
 
 const KEY = 'udf-live-mock';
-const empty = (): Store => ({ games: {}, hosts: {}, players: {}, priv: {}, events: [], seq: 0 });
+const empty = (): Store => ({ games: {}, hosts: {}, players: {}, priv: {}, events: [], answers: [], seq: 0 });
 const read = (): Store => {
   try {
     return { ...empty(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
@@ -37,6 +41,10 @@ const uuid = () => crypto.randomUUID();
 const fail = (code: string): never => {
   throw new Error(code);
 };
+const BOT_NAMES = (
+  'Ana Leo Sofi Mateo Luz Diego Valeria Tomás Camila Iván Paula Hugo Nora Bruno Elena Marco Rosa Pablo Julia Sergio ' +
+  'Inés Óscar Lola Raúl Mía Dani Alba Nico Carla Leti Fede Gala Jano Zoe Rafa Maite Kike Olga Teo'
+).split(' ');
 const shuffle = <T>(a: T[]) => a.map((v) => [Math.random(), v] as const).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
 
 function pickCard(): CardKind {
@@ -55,6 +63,7 @@ export function createMockBackend(): Backend {
   const params = new URLSearchParams(location.search);
   const forcedCard = params.get('mockchest') as CardKind | null;
   const minDur = params.get('mockdur') ? 1 : 60;
+  const botCount = Math.max(0, Math.min(40, Number(params.get('mockbots')) || 0));
   const channel = new BroadcastChannel(KEY);
   const listeners = new Set<() => void>();
   channel.onmessage = () => listeners.forEach((l) => l());
@@ -77,6 +86,38 @@ export function createMockBackend(): Backend {
   const checkHost = (s: Store, code: string, token: string) => {
     if (s.hosts[code] !== token) fail('not_host');
   };
+
+  /** Test hook: a full class with random progress, answers (some questions much harder) and steals. */
+  function seedBots(s: Store, code: string) {
+    const bots = BOT_NAMES.slice(0, botCount).filter(
+      (n) => !Object.values(s.players).some((p) => p.game_code === code && p.nickname === n),
+    );
+    const hard = [3, 7, 11];
+    for (const nickname of bots) {
+      const id = uuid();
+      const answered = Math.floor(Math.random() * 16);
+      let healthy = 0;
+      for (let stop = 0; stop < answered; stop++) {
+        const ok = Math.random() > (hard.includes(stop) ? 0.7 : 0.15);
+        if (ok) healthy++;
+        s.answers.push({ game_code: code, player_id: id, stop, ok, elapsed_ms: 1500 + Math.floor(Math.random() * 12000) });
+      }
+      s.players[id] = {
+        id, game_code: code, nickname, score: healthy * 700 + Math.floor(Math.random() * 600), answered, healthy,
+        finished: answered >= 15, shield: Math.random() < 0.15, effects: {}, created_at: iso(),
+      };
+    }
+    const ids = Object.values(s.players).filter((p) => p.game_code === code).map((p) => p.id);
+    const kinds: CardKind[] = ['steal', 'steal', 'steal', 'swap', 'sleepy', 'half', 'fast'];
+    for (let i = 0; i < 14 && ids.length > 1; i++) {
+      const [actor, target] = shuffle(ids);
+      const kind = kinds[Math.floor(Math.random() * kinds.length)];
+      s.events.push({
+        id: ++s.seq, game_code: code, kind, actor_id: actor, target_id: target,
+        amount: kind === 'steal' ? 100 + Math.floor(Math.random() * 300) : 0, created_at: iso(),
+      });
+    }
+  }
 
   return {
     offset: 0,
@@ -103,6 +144,7 @@ export function createMockBackend(): Backend {
           g.status = 'playing';
           g.starts_at = iso();
           g.ends_at = iso(Date.now() + g.duration_s * 1000);
+          if (botCount) seedBots(s, code);
         }
       }),
     endGame: (code, token) =>
@@ -177,6 +219,7 @@ export function createMockBackend(): Backend {
         if (points > 0) p.healthy += 1;
         p.finished = p.answered >= pp.total;
         p.effects = fx;
+        s.answers.push({ game_code: p.game_code, player_id: id, stop, ok: points > 0, elapsed_ms: elapsed });
         return { points, score: p.score, effects: fx, half: half && points > 0, double: dbl && points > 0, chest, finished: p.finished };
       }),
     openChest: (id, token, cardIdx) =>
@@ -221,6 +264,32 @@ export function createMockBackend(): Backend {
           actor_id: id, target_id: t?.id ?? null, amount, created_at: iso(),
         });
         return { card, cards, blocked, amount, target: t?.nickname ?? null, score: me.score };
+      }),
+
+    getStats: (code) =>
+      Promise.resolve().then((): GameStats => {
+        const s = read();
+        const rows = s.answers.filter((a) => a.game_code === code);
+        const byStop = new Map<number, { n: number; missed: number }>();
+        const byPlayer = new Map<string, { ok: number; ms: number[] }>();
+        for (const a of rows) {
+          const q = byStop.get(a.stop) ?? { n: 0, missed: 0 };
+          q.n++;
+          if (!a.ok) q.missed++;
+          byStop.set(a.stop, q);
+          const pl = byPlayer.get(a.player_id) ?? { ok: 0, ms: [] };
+          if (a.ok) {
+            pl.ok++;
+            pl.ms.push(a.elapsed_ms);
+          }
+          byPlayer.set(a.player_id, pl);
+        }
+        return {
+          stops: [...byStop].sort((x, y) => x[0] - y[0]).map(([stop, q]) => ({ stop, ...q })),
+          players: [...byPlayer].map(([id, q]) => ({
+            id, ok: q.ok, avg_ms: q.ms.length ? Math.round(q.ms.reduce((a, b) => a + b, 0) / q.ms.length) : null,
+          })),
+        };
       }),
 
     async watch(code, w) {

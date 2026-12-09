@@ -167,3 +167,91 @@ test('the time limit ends the game for everyone', async () => {
   await expect(host.getByTestId('host-winner')).toHaveText('¡Ganó Mía!', { timeout: 12_000 });
   await expect(p.getByTestId('podium-title')).toHaveText('¡Ganó Mía!', { timeout: 12_000 });
 });
+
+test('teacher stats: most-missed questions, top stealers, most hacked, healthiest', async () => {
+  browser = await chromium.launch();
+  const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 1366, height: 768 } });
+  const { host, code } = await hostGame(ctx);
+  const leo = await joinGame(ctx, code, 'Leo');
+  const ana = await joinGame(ctx, code, 'Ana', '&mockchest=steal');
+  await host.getByTestId('host-start').click();
+  await expect(host.getByTestId('stats')).toBeVisible();
+
+  // Question 1: Leo gets it right, Ana misses. Question 2: Ana is right (and steals from Leo), Leo misses.
+  await answer(leo, true);
+  await expect(leo.getByTestId('fb-points')).toContainText('puntos');
+  await answer(ana, false);
+  await expect(ana.getByTestId('fb-points')).toContainText('+0');
+  await ana.getByTestId('next').click();
+  await expect(ana.getByTestId('hud-count')).toHaveText('Pregunta 2 de 15');
+  await answer(ana, true);
+  await expect(ana.getByTestId('chest')).toBeVisible();
+  await ana.getByTestId('chest-card-0').click();
+  await expect(ana.locator('.chest-result')).toContainText('Le robaste');
+  await ana.getByTestId('chest-done').click();
+  await leo.getByTestId('next').click();
+  await expect(leo.getByTestId('hud-count')).toHaveText('Pregunta 2 de 15');
+  await answer(leo, false);
+  await expect(leo.getByTestId('fb-points')).toContainText('+0');
+
+  // Clicking a dot pins that list (the panel rotates by itself otherwise). Totals refresh every 5 s.
+  const rows = host.getByTestId('stat-row');
+  await host.getByTestId('stat-dot-missed').click();
+  await expect(host.getByTestId('stats-title')).toHaveText('Preguntas más falladas');
+  await expect(rows).toHaveCount(2, { timeout: 15_000 });
+  await expect(rows.first()).toContainText('1 de 2 fallaron');
+  await expect(rows.first()).toContainText('50 %');
+
+  await host.getByTestId('stat-dot-steals').click();
+  await expect(host.getByTestId('stats-title')).toHaveText('Los que más roban');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Ana');
+  await expect(rows.first()).toContainText('puntos robados');
+
+  await host.getByTestId('stat-dot-hacked').click();
+  await expect(rows.first()).toContainText('Leo');
+
+  // Nobody has two right answers yet, so there's no "fastest" list.
+  await host.getByTestId('stat-dot-fast').click();
+  await expect(host.getByTestId('stats-rows')).toContainText('Faltan respuestas correctas.');
+
+  await host.getByTestId('stat-dot-healthy').click();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText('1 de 2');
+});
+
+test('teacher screen: a full class of 30 fits one screen, readable', async () => {
+  browser = await chromium.launch();
+  const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 1366, height: 768 } });
+  const host = await ctx.newPage();
+  host.on('dialog', (d) => d.accept());
+  await host.goto('/?live=mock&mockbots=30'); // test hook: 30 fake players join when the game starts
+  await host.getByTestId('host').click();
+  const code = (await host.getByTestId('host-code').textContent())!.replace(/\D/g, '');
+  await joinGame(ctx, code, 'Yo');
+  await host.getByTestId('host-start').click();
+
+  const rows = host.locator('.lb-row');
+  await expect(rows).toHaveCount(31);
+  await expect(host.getByTestId('stats')).toBeVisible();
+
+  // Two columns, nothing cut off, no scrolling, and every row tall enough to read.
+  const box = await host.evaluate(() => {
+    const board = document.querySelector('.leaderboard')!.getBoundingClientRect();
+    const rs = [...document.querySelectorAll('.lb-row')].map((r) => r.getBoundingClientRect());
+    return {
+      cols: new Set(rs.map((r) => Math.round(r.left))).size,
+      minH: Math.min(...rs.map((r) => r.height)),
+      lastBottom: Math.max(...rs.map((r) => r.bottom)),
+      boardBottom: board.bottom,
+      fontPx: parseFloat(getComputedStyle(document.querySelector('.lb-name')!).fontSize),
+      scrollH: document.documentElement.scrollHeight,
+      innerH: window.innerHeight,
+    };
+  });
+  expect(box.cols).toBe(2);
+  expect(box.minH).toBeGreaterThanOrEqual(28);
+  expect(box.fontPx).toBeGreaterThanOrEqual(14);
+  expect(box.lastBottom).toBeLessThanOrEqual(box.boardBottom + 1);
+  expect(box.scrollH).toBeLessThanOrEqual(box.innerH);
+});
