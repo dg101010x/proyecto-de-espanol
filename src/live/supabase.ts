@@ -44,6 +44,8 @@ export function createSupabaseBackend(): Backend {
       return Object.fromEntries((data ?? []).map((r: { player_id: string; data: string }) => [r.player_id, r.data]));
     },
 
+    getStats: (code) => rpc('game_stats', { p_code: code }),
+
     async watch(code, w) {
       const players = new Map<string, LivePlayer>();
       const seenEvents = new Set<number>();

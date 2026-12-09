@@ -58,6 +58,14 @@ export interface ChestResult {
   score: number;
 }
 
+/** Class totals for the teacher's screen (from the server's `game_stats`). */
+export interface GameStats {
+  /** Per question: how many answered it and how many missed it (unhealthy choice or timeout). */
+  stops: { stop: number; n: number; missed: number }[];
+  /** Per player: right answers and the average time of those, in ms. */
+  players: { id: string; ok: number; avg_ms: number | null }[];
+}
+
 export interface Watchers {
   game?: (g: LiveGame) => void;
   players?: (list: LivePlayer[]) => void;
@@ -82,6 +90,8 @@ export interface Backend {
   setFace(playerId: string, token: string, data: string | null): Promise<void>;
   /** Faces uploaded in a game, by player id. */
   getFaces(code: string): Promise<Record<string, string>>;
+  /** Totals per question and per player, for the teacher's dashboard. */
+  getStats(code: string): Promise<GameStats>;
   /** Loads the current state, then streams changes. Returns an unsubscribe function. */
   watch(code: string, w: Watchers): Promise<() => void>;
 }

@@ -1,10 +1,21 @@
 import { ICONS, esc, h, type App } from '../app';
-import { errorCode, errorText, getBackend, sortPlayers, type Backend, type LiveGame, type LivePlayer } from '../live/backend';
+import {
+  errorCode,
+  errorText,
+  getBackend,
+  sortPlayers,
+  type Backend,
+  type GameStats,
+  type LiveEvent,
+  type LiveGame,
+  type LivePlayer,
+} from '../live/backend';
 import { feedLine } from '../live/cards';
 import { fmtCode } from './join';
 import { fmtClock, pts } from './live';
 import { mountPodiumShow } from '../ui/podium';
 import { mountMuteButton } from '../ui/sfx';
+import { buildSlides, mountStatsPanel } from '../ui/hoststats';
 import { forgetTeacherPassword, getTeacherPassword } from './teacher';
 
 const DURATIONS = [5, 8, 10];
@@ -23,6 +34,13 @@ export function mountHost(app: App): () => void {
   let game: LiveGame | null = null;
   let players: LivePlayer[] = [];
   const feed: string[] = [];
+  /** Every cofre event of this game (the feed only keeps the latest few; the stats need all). */
+  const events: LiveEvent[] = [];
+  let stats: GameStats = { stops: [], players: [] };
+  let panel: ReturnType<typeof mountStatsPanel> | null = null;
+  let statsIv = 0;
+  let renderTimer = 0;
+  const labels = app.content.stops.map((s) => s.label);
   let phase: 'lobby' | 'playing' | 'ended' | null = null;
   let ending = false;
   let unwatch: () => void = () => {};
@@ -60,12 +78,13 @@ export function mountHost(app: App): () => void {
         },
         players: (list) => {
           players = list;
-          render();
+          scheduleRender();
         },
         event: (e) => {
+          events.push(e);
           feed.unshift(feedLine(e.kind, nick(e.actor_id), nick(e.target_id), e.amount ?? 0));
           feed.length = Math.min(feed.length, 8);
-          render();
+          scheduleRender();
         },
       });
       if (!alive) unwatch();
@@ -111,6 +130,32 @@ export function mountHost(app: App): () => void {
     }
   }
 
+  /**
+   * With 30 players, scores change many times a second. While the game runs, redraw at most
+   * ~5 times a second (the lobby and the end draw at once).
+   */
+  function scheduleRender() {
+    if (phase !== 'playing') return render();
+    if (renderTimer) return;
+    renderTimer = window.setTimeout(() => {
+      renderTimer = 0;
+      render();
+    }, 200);
+  }
+
+  async function pollStats() {
+    try {
+      stats = await backend.getStats(code);
+      updateStats();
+    } catch {
+      /* the next poll will try again */
+    }
+  }
+
+  function updateStats() {
+    panel?.update(buildSlides({ players, events, stats, labels }));
+  }
+
   function render() {
     if (!alive || !game) return;
     const next = game.status;
@@ -118,6 +163,7 @@ export function mountHost(app: App): () => void {
       phase = next;
       if (phase === 'lobby') renderLobby();
       if (phase === 'playing') renderPlaying();
+      if (phase !== 'playing') stopStats();
       if (phase === 'ended') renderEnded();
     }
     if (phase === 'lobby') updateLobby();
@@ -198,10 +244,13 @@ export function mountHost(app: App): () => void {
         </header>
         <div class="host-grid">
           <ol class="leaderboard card" aria-label="Clasificación" data-testid="leaderboard"></ol>
-          <section class="feed card" aria-labelledby="feed-title">
-            <h3 id="feed-title">¡Cofres!</h3>
-            <ul class="feed-list" aria-live="polite" data-testid="feed"></ul>
-          </section>
+          <div class="host-side">
+            <div class="stats-slot"></div>
+            <section class="feed card" aria-labelledby="feed-title">
+              <h3 id="feed-title">¡Cofres!</h3>
+              <ul class="feed-list" aria-live="polite" data-testid="feed"></ul>
+            </section>
+          </div>
         </div>
       </div>`;
     const stop = h('button', { type: 'button', class: 'btn btn-secondary', 'data-testid': 'host-end' }, 'Terminar ahora');
@@ -209,11 +258,29 @@ export function mountHost(app: App): () => void {
       if (confirm('¿Terminar el juego ahora?')) void finish();
     });
     el.querySelector('.host-bar-actions')!.append(stop);
+    panel?.destroy();
+    panel = mountStatsPanel(el.querySelector<HTMLElement>('.stats-slot')!);
+    clearInterval(statsIv);
+    statsIv = window.setInterval(() => void pollStats(), 5000);
+    void pollStats();
     tick();
   }
 
+  function stopStats() {
+    clearInterval(statsIv);
+    panel?.destroy();
+    panel = null;
+  }
+
   function updatePlaying() {
-    el.querySelector('.leaderboard')!.innerHTML = sortPlayers(players)
+    const board = el.querySelector<HTMLElement>('.leaderboard')!;
+    // A full class doesn't fit in one column: 1 column up to 14 players, then 2 (3 past 44),
+    // filled top to bottom, with the row height and text size following the room available.
+    const cols = players.length > 44 ? 3 : players.length > 14 ? 2 : 1;
+    board.style.setProperty('--cols', String(cols));
+    board.style.setProperty('--rows', String(Math.max(1, Math.ceil(players.length / cols))));
+    board.classList.toggle('is-dense', cols > 1);
+    board.innerHTML = sortPlayers(players)
       .map(
         (p, i) => `<li class="lb-row${i < 3 ? ` top-${i + 1}` : ''}">
           <span class="lb-rank">${i + 1}</span>
@@ -226,6 +293,7 @@ export function mountHost(app: App): () => void {
     el.querySelector('.feed-list')!.innerHTML = feed.length
       ? feed.map((f) => `<li>${esc(f)}</li>`).join('')
       : '<li class="feed-empty">Aquí vas a ver los robos y sabotajes.</li>';
+    updateStats();
   }
 
   function renderEnded() {
@@ -268,6 +336,8 @@ export function mountHost(app: App): () => void {
     clearInterval(iv);
     show?.destroy();
     offMute();
+    clearTimeout(renderTimer);
+    stopStats();
     unwatch();
     window.removeEventListener('beforeunload', onUnload);
   };
