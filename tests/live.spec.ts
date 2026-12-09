@@ -422,3 +422,43 @@ test('teacher screen: a full class of 30 fits one screen, readable', async () =>
   expect(box.lastBottom).toBeLessThanOrEqual(box.boardBottom + 1);
   expect(box.scrollH).toBeLessThanOrEqual(box.innerH);
 });
+
+test('lobby: the teacher sees shared faces next to the names, not for someone who opts out', async () => {
+  browser = await chromium.launch({ args: FAKE_CAMERA });
+  const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 1366, height: 768 }, permissions: ['camera'] });
+  const { host, code } = await hostGame(ctx);
+  await joinGame(ctx, code, 'Ana', '', true);
+  const sofi = await ctx.newPage();
+  await sofi.goto('/?live=mock');
+  await sofi.getByTestId('join').click();
+  await sofi.getByTestId('join-code').fill(code);
+  await sofi.getByTestId('join-nick').fill('Sofi');
+  await sofi.getByTestId('join-go').click();
+  await sofi.getByTestId('use-camera').click();
+  await expect(sofi.getByTestId('shoot')).toBeEnabled({ timeout: 15_000 });
+  await sofi.getByTestId('shoot').click();
+  await sofi.getByTestId('share-face').uncheck();
+  await sofi.getByTestId('confirm-go').click();
+  await expect(sofi.getByTestId('lobby-title')).toBeVisible();
+
+  const chips = host.getByTestId('host-players').locator('li');
+  await expect(chips).toHaveCount(2);
+  // Photos arrive a moment after the name (the lobby looks every 3 s).
+  await expect(chips.filter({ hasText: 'Ana' }).locator('img.chip-face')).toHaveCount(1, { timeout: 10_000 });
+  await expect(chips.filter({ hasText: 'Ana' }).locator('img.chip-face')).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
+  await expect(chips.filter({ hasText: 'Sofi' }).locator('img')).toHaveCount(0);
+});
+
+test('a nickname made to break out of an HTML attribute stays plain text on the podium', async () => {
+  browser = await chromium.launch();
+  const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 1366, height: 768 } });
+  const { host, code } = await hostGame(ctx);
+  const nick = '"onclick=alert(1'; // fits the name field (15 characters) and would have broken out of the attribute
+  await joinGame(ctx, code, nick);
+  await host.getByTestId('host-start').click();
+  await host.getByTestId('host-end').click();
+  const avatar = host.getByTestId('podium-1').locator('svg').first();
+  await expect(avatar).toBeVisible({ timeout: 10_000 });
+  await expect(avatar).toHaveAttribute('aria-label', nick);
+  await expect(host.locator('[onclick]')).toHaveCount(0);
+});

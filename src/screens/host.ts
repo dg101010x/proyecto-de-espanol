@@ -3,6 +3,7 @@ import {
   errorCode,
   errorText,
   getBackend,
+  isSafeFace,
   sortPlayers,
   type Backend,
   type GameStats,
@@ -39,6 +40,9 @@ export function mountHost(app: App): () => void {
   let stats: GameStats = { stops: [], players: [] };
   let panel: ReturnType<typeof mountStatsPanel> | null = null;
   let statsIv = 0;
+  /** Face photos shared by the players, by player id (the lobby shows them next to the names). */
+  let faces: Record<string, string> = {};
+  let facesIv = 0;
   let renderTimer = 0;
   const labels = app.content.stops.map((s) => s.label);
   let phase: 'lobby' | 'playing' | 'ended' | null = null;
@@ -163,6 +167,7 @@ export function mountHost(app: App): () => void {
       phase = next;
       if (phase === 'lobby') renderLobby();
       if (phase === 'playing') renderPlaying();
+      if (phase !== 'lobby') clearInterval(facesIv);
       if (phase !== 'playing') stopStats();
       if (phase === 'ended') renderEnded();
     }
@@ -220,6 +225,22 @@ export function mountHost(app: App): () => void {
     });
     el.querySelector('.host-actions')!.append(start);
     el.querySelector<HTMLElement>('#host-title')!.focus({ preventScroll: true });
+    clearInterval(facesIv);
+    facesIv = window.setInterval(() => void loadFaces(), 3000);
+    void loadFaces();
+  }
+
+  /** Photos are uploaded after a player joins, so look for new ones every few seconds in the lobby. */
+  async function loadFaces() {
+    try {
+      const next = await backend.getFaces(code);
+      if (Object.keys(next).length !== Object.keys(faces).length || Object.entries(next).some(([id, f]) => faces[id] !== f)) {
+        faces = next;
+        if (phase === 'lobby') updateLobby();
+      }
+    } catch {
+      /* faces are optional: the chips just stay without a photo */
+    }
   }
 
   function updateLobby() {
@@ -228,7 +249,11 @@ export function mountHost(app: App): () => void {
     el.querySelector('.host-players')!.innerHTML = players
       .slice()
       .sort((a, b) => a.created_at.localeCompare(b.created_at))
-      .map((p) => `<li>${esc(p.nickname)}</li>`)
+      .map((p) => {
+        const face = faces[p.id];
+        // Only plain base64 JPEGs get this far (getFaces filters), and the nickname is escaped.
+        return `<li class="${face ? 'has-face' : ''}">${face && isSafeFace(face) ? `<img class="chip-face" alt="" src="${face}">` : ''}${esc(p.nickname)}</li>`;
+      })
       .join('');
     el.querySelector<HTMLButtonElement>('[data-testid=host-start]')!.disabled = players.length === 0;
   }
@@ -337,6 +362,7 @@ export function mountHost(app: App): () => void {
     show?.destroy();
     offMute();
     clearTimeout(renderTimer);
+    clearInterval(facesIv);
     stopStats();
     unwatch();
     window.removeEventListener('beforeunload', onUnload);

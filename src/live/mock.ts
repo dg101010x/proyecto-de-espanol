@@ -17,6 +17,7 @@ import type {
   LivePlayer,
   SubmitResult,
 } from './backend';
+import { isSafeFace } from './backend';
 
 interface Store {
   games: Record<string, LiveGame & { created_at: string }>;
@@ -144,7 +145,7 @@ export function createMockBackend(): Backend {
           delete s.faces[id];
           return;
         }
-        if (data.length > 20000 || !data.startsWith('data:image/jpeg;base64,')) fail('bad_face');
+        if (!isSafeFace(data)) fail('bad_face');
         s.faces[id] = { code: s.players[id].game_code, data };
       }),
     getFaces: (code) =>
