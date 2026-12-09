@@ -146,6 +146,9 @@ function defaultFace(mood: Mood, cx: number, cy: number): string {
     ${mouth}`;
 }
 
+/** Escapes text for use inside a double-quoted attribute (nicknames and photo URLs come from other players). */
+const attr = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
 export function avatarSvg({ faceUrl, placeholder, outfit, mood, label, className = '' }: AvatarOptions): string {
   const id = `av${++uid}`;
   const o = OUTFITS[outfit];
@@ -153,7 +156,7 @@ export function avatarSvg({ faceUrl, placeholder, outfit, mood, label, className
   const headCy = 66;
   const tilt = mood === 'sad' ? 'rotate(-9 100 118)' : '';
   const slump = mood === 'sad' ? 'translate(0 6)' : '';
-  const a11y = label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"';
+  const a11y = label ? `role="img" aria-label="${attr(label)}"` : 'aria-hidden="true"';
 
   const face = placeholder
     ? `<circle cx="${headCx}" cy="${headCy}" r="46" fill="#FFF4DC"/>
@@ -161,7 +164,7 @@ export function avatarSvg({ faceUrl, placeholder, outfit, mood, label, className
        <text x="${headCx}" y="${headCy - 2}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="15" fill="#C8431F">TU</text>
        <text x="${headCx}" y="${headCy + 16}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="15" fill="#C8431F">CARA</text>`
     : faceUrl
-    ? `<image href="${faceUrl}" x="${headCx - 46}" y="${headCy - 46}" width="92" height="92" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}-clip)"/>`
+    ? `<image href="${attr(faceUrl)}" x="${headCx - 46}" y="${headCy - 46}" width="92" height="92" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}-clip)"/>`
     : defaultFace(mood, headCx, headCy);
 
   const extras =

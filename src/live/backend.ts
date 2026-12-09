@@ -120,6 +120,10 @@ export function errorCode(e: unknown): string {
 
 export const errorText = (e: unknown) => ERRORS[errorCode(e)];
 
+/** Face photos are small JPEG data URLs; anything else (from a hand-made request) is ignored. */
+export const isSafeFace = (s: unknown): s is string =>
+  typeof s === 'string' && s.length <= 20000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
+
 export const sortPlayers = (list: LivePlayer[]) =>
   list.slice().sort((a, b) => b.score - a.score || b.healthy - a.healthy || a.created_at.localeCompare(b.created_at));
 

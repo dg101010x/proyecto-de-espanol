@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
-import type { Backend, LiveEvent, LiveGame, LivePlayer } from './backend';
+import { isSafeFace, type Backend, type LiveEvent, type LiveGame, type LivePlayer } from './backend';
 
 export function createSupabaseBackend(): Backend {
   const db = createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -41,7 +41,8 @@ export function createSupabaseBackend(): Backend {
     async getFaces(code) {
       const { data, error } = await db.from('faces').select('player_id,data').eq('game_code', code);
       if (error) throw new Error(error.message || 'network');
-      return Object.fromEntries((data ?? []).map((r: { player_id: string; data: string }) => [r.player_id, r.data]));
+      const rows = (data ?? []) as { player_id: string; data: string }[];
+      return Object.fromEntries(rows.filter((r) => isSafeFace(r.data)).map((r) => [r.player_id, r.data]));
     },
 
     getStats: (code) => rpc('game_stats', { p_code: code }),

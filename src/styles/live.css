@@ -163,6 +163,22 @@
   font-weight: 800;
   animation: pop-in 320ms var(--ease-pop);
 }
+.host-players li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.host-players li.has-face {
+  padding-left: 4px;
+}
+.chip-face {
+  width: 2.1em;
+  height: 2.1em;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
 .lobby-players li.is-me {
   background: var(--sun);
 }

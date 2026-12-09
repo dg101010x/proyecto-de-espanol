@@ -62,7 +62,7 @@ A second Vercel project builds the same repo with the environment variable `VITE
 ### Privacy in live mode
 
 - The **nickname, answers and scores** are sent.
-- **Face photo (optional):** in live mode only, a small 96×96 copy of the student's face is uploaded so it can appear on the podium. The confirm screen has a checkbox, on by default, "Mostrar mi cara en la pantalla del profesor"; unticking it uploads nothing, and that player gets the sun face. The full-size photo never leaves the device.
+- **Face photo (optional):** in live mode only, a small 96×96 copy of the student's face is uploaded so it can appear on the podium. The confirm screen has a checkbox, on by default, "Mostrar mi cara en la pantalla del profesor"; unticking it uploads nothing, and that player gets the sun face. It shows next to the player's name in the teacher's lobby and on the podium. Only plain base64 JPEGs are accepted (and shown); the full-size photo never leaves the device.
 - Games, and the faces with them, are deleted automatically after 24 hours.
 - Solo mode still sends nothing.
 
